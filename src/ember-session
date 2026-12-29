@@ -1,0 +1,173 @@
+#!/bin/bash
+set -eu
+umask 077
+export XDG_CURRENT_DESKTOP=Ember
+: "${DISPLAY:?Ember needs a dedicated X display}"
+: "${XDG_RUNTIME_DIR:?Missing login runtime directory}"
+if (( EUID == 0 )); then echo 'Start Ember as a regular user.' >&2; exit 1; fi
+if [[ -z ${DBUS_SESSION_BUS_ADDRESS:-} ]]; then
+    exec dbus-run-session -- "$0" "$@"
+fi
+
+installed=$(dirname "$(realpath "$0")")/../lib/ember
+if [[ -z ${EMBER_SHELL:-}${EMBER_CHROME:-} && -x $installed/chromium/chrome ]]; then
+    export EMBER_CHROME=$(realpath "$installed/chromium/chrome") EMBER_NATIVE_APPS=1
+    export EMBER_TERMINAL_ASSETS=$(realpath "$installed/terminal")
+fi
+binary=${EMBER_SHELL:-${EMBER_CHROME:-/opt/ember/chrome-chromeos/chrome}}
+if [[ -n ${EMBER_SHELL:-} ]]; then
+    export EMBER_NATIVE_APPS=1
+fi
+profile=${XDG_CONFIG_HOME:-$HOME/.config}/ember/ash-local
+size=$(LC_ALL=C xdpyinfo | awk '/dimensions:/ {print $2; exit}')
+[[ $size =~ ^[0-9]+x[0-9]+$ ]] || exit 1
+runtime=$(mktemp -d "$XDG_RUNTIME_DIR/ember.XXXXXXXX")
+socket=${runtime##*/}/wayland-0
+unset WAYLAND_DISPLAY WAYLAND_SOCKET
+cleanup() {
+    trap - EXIT
+    for child in "${keys:-}" "${locker:-}" "${controls:-}" "${broker:-}" "${ash:-}"; do
+        if [[ -n $child ]]; then
+            kill "$child" 2>/dev/null || true
+            if [[ ${EMBER_SMOKE_TEST:-0} == 1 ]]; then
+                for ((n=0; n<80; n++)); do
+                    kill -0 "$child" 2>/dev/null || break
+                    sleep .1
+                done
+                if ((n == 80)) && [[ $(ps -p "$child" -o ppid=) -eq $$ ]]; then
+                    kill -KILL "$child" 2>/dev/null || true
+                fi
+            fi
+            wait "$child" || true
+        fi
+    done
+    if [[ -d $runtime/files ]]; then
+        python3 "$lib/ember_files.py" cleanup "$runtime/files"
+    fi
+    if [[ -d $runtime/apps ]]; then
+        rm -f "$runtime/apps"/{launch,names,names.tmp,*.rgba,control,status,status.tmp,connect,connections,connections.tmp}
+        rmdir "$runtime/apps"
+    fi
+    if [[ -d $runtime/browser ]]; then
+        python3 -c 'import shutil,sys; shutil.rmtree(sys.argv[1])' "$runtime/browser"
+    fi
+    rm -f "$runtime"/{keys,wayland-0,wayland-0.lock}
+    rmdir "$runtime"
+}
+trap cleanup EXIT
+trap 'exit 0' HUP TERM INT
+
+export EMBER_BIN="$(dirname "$(realpath "$0")")"
+lib=$EMBER_BIN
+if [[ -f $EMBER_BIN/../lib/ember/ember_apps.py ]]; then
+    lib=$EMBER_BIN/../lib/ember
+fi
+assets=$(realpath "$lib/assets")
+export FONTCONFIG_FILE="$assets/fonts.conf"
+wallpaper="$assets/coast.png"
+launcher=()
+if [[ -z ${EMBER_SHELL:-} && -n ${EMBER_TERMINAL_ASSETS:-} ]]; then
+    [[ -s $EMBER_TERMINAL_ASSETS/js/terminal_info.js && -s $EMBER_TERMINAL_ASSETS/html/terminal.html.gz ]] ||
+        { echo "Missing Terminal assets. Run bash build/terminal.sh." >&2; exit 1; }
+    launcher+=("--crosh-command=$EMBER_BIN/ember-login-shell")
+    [[ -x $EMBER_BIN/ember-login-shell ]] || { echo "Missing executable ember-login-shell" >&2; exit 1; }
+    if [[ ${EMBER_SNAPSHOT_APPS:-0} == 1 ]]; then
+        launcher+=(--enable-features=TerminalDev)
+    else
+        launcher+=("--ember-terminal-assets=$EMBER_TERMINAL_ASSETS"
+                   --use-myfiles-in-user-data-dir-for-testing)
+        mapfile -d '' -t volumes < <(
+            XDG_CONFIG_HOME="${EMBER_HOST_CONFIG:-${XDG_CONFIG_HOME:-$HOME/.config}}" \
+                python3 "$lib/ember_files.py" prepare "$runtime/files"
+        )
+        launcher+=("${volumes[@]}")
+    fi
+    export EMBER_SYSTEM_APPS=1
+fi
+if [[ ${EMBER_NATIVE_APPS:-0} == 1 ]]; then
+    mkdir "$runtime/apps"
+    GDK_BACKEND=x11 python3 "$lib/ember_apps.py" "$runtime/apps" &
+    broker=$!
+    for ((i=0; i<200; i++)); do
+        kill -0 "$broker" || exit 1
+        [[ -s $runtime/apps/names ]] && break
+        sleep .05
+    done
+    [[ -s $runtime/apps/names ]] || { echo "App catalog timed out" >&2; exit 1; }
+    launcher+=("--ember-apps=$runtime/apps")
+    if [[ -z ${EMBER_SHELL:-} && ${EMBER_SNAPSHOT_APPS:-0} != 1 ]]; then
+        helper=$lib/ember_controls.py
+        python3 "$helper" "$runtime/apps" "$$" &
+        controls=$!
+        for ((i=0; i<100; i++)); do
+            [[ -S $runtime/apps/control ]] && break
+            kill -0 "$controls" || exit 1
+            sleep .05
+        done
+        [[ -S $runtime/apps/control ]] || { echo "Desktop controls timed out" >&2; exit 1; }
+        launcher+=("--ember-controls=$runtime/apps")
+    fi
+fi
+if [[ -n ${EMBER_SHELL:-} ]]; then
+    launcher+=(--ember-wallpaper="$wallpaper")
+else
+    mapfile -t os_info < <(python3 "$lib/ember_linux.py")
+    launcher+=("${os_info[@]}")
+    launcher+=("--ember-power-supply=${EMBER_POWER_SUPPLY:-/sys/class/power_supply}")
+    launcher+=(--user-data-dir="$profile" --no-first-run --no-startup-window
+        --guest-wallpaper-small="$wallpaper" --guest-wallpaper-large="$wallpaper"
+        --default-wallpaper-small="$wallpaper" --default-wallpaper-large="$wallpaper"
+        --bwsi --incognito '--login-user=$guest' --login-profile=user --disable-sync)
+fi
+(
+    if [[ ${EMBER_SNAPSHOT_APPS:-0} == 1 && ${EMBER_SYSTEM_APPS:-0} == 1 ]]; then
+        export HOME="$runtime/browser" XDG_CONFIG_HOME="$runtime/browser/.config"
+        mkdir -p "$HOME/Downloads" "$XDG_CONFIG_HOME"
+        ln -s "$EMBER_TERMINAL_ASSETS" "$HOME/Downloads/crosh_builtin"
+    fi
+    export EMBER_DISPLAY="$XDG_RUNTIME_DIR/$socket"
+    exec "$binary" "${launcher[@]}" --ozone-platform=x11 --ash-host-window-bounds="$size" \
+        --enable-wayland-server --wayland-server-socket="$socket"
+) &
+ash=$!
+export WAYLAND_DISPLAY="$XDG_RUNTIME_DIR/$socket"
+export GDK_BACKEND=wayland QT_QPA_PLATFORM=wayland
+for ((i=0; i<300; i++)); do
+    if ! kill -0 "$ash" 2>/dev/null; then
+        status=0
+        wait "$ash" || status=$?
+        ash=
+        echo "Ash exited during startup (status $status)" >&2
+        exit 1
+    fi
+    window=$(LC_ALL=C xwininfo -root -children | awk -v bounds="$size+0+0" 'NF > 1 && $(NF-1)==bounds {print $1; exit}')
+    if [[ -S $WAYLAND_DISPLAY && -n $window ]] && xdotool windowfocus "$window" 2>/dev/null; then
+        break
+    fi
+    sleep .1
+done
+if ((i == 300)); then echo 'Ash display or Wayland socket timed out' >&2; exit 1; fi
+cat > "$runtime/keys" <<EOF
+"python3 '$EMBER_BIN/ember-terminal'"
+  F12
+"python3 '$EMBER_BIN/ember-terminal'"
+  Control+Alt + t
+"kill -TERM $$"
+  Control+Shift+Mod1 + q
+EOF
+if [[ -n ${controls:-} ]]; then
+    for mapping in XF86AudioMute:mute XF86AudioLowerVolume:down XF86AudioRaiseVolume:up \
+                   XF86AudioMicMute:mic XF86MonBrightnessUp:brighter XF86MonBrightnessDown:dimmer \
+                   F6:dimmer F7:brighter F8:mute F9:down F10:up 'Mod4 + l:lock'; do
+        printf '"python3 %q --send %q/control %s"\n  %s\n' \
+            "$helper" "$runtime/apps" "${mapping#*:}" "${mapping%:*}" >> "$runtime/keys"
+    done
+fi
+if [[ ${EMBER_LOGIN_SESSION:-0} == 1 && -n ${controls:-} ]] && command -v xss-lock >/dev/null; then
+    xset s off
+    env -u WAYLAND_DISPLAY xss-lock -l -- i3lock -n -c 202938 &
+    locker=$!
+fi
+xbindkeys -n -f "$runtime/keys" &
+keys=$!
+wait -n "$ash" "$keys"

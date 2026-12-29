@@ -1,0 +1,180 @@
+<style include="settings-shared">
+  .list-item {
+    gap: 12px;
+    min-height: 56px;
+    padding: 0 20px;
+  }
+
+  .name {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .note {
+    padding: 16px 20px;
+  }
+
+  #message {
+    color: var(--cros-sys-error);
+    padding: 0 20px 16px;
+  }
+
+  #dialogError {
+    color: var(--cros-sys-error);
+    margin-top: 8px;
+    min-height: 20px;
+  }
+
+  .wifi {
+    -webkit-mask: var(--wifi-image) center / 20px no-repeat;
+    background: var(--cros-sys-on_surface);
+    height: 20px;
+    width: 20px;
+  }
+
+  .wifi[connected] {
+    background: var(--cros-sys-primary);
+  }
+
+  .wifi[level='0'] {
+    --wifi-image: url(//resources/ash/common/network/wifi_0.svg);
+  }
+
+  .wifi[level='1'] {
+    --wifi-image: url(//resources/ash/common/network/wifi_1.svg);
+  }
+
+  .wifi[level='2'] {
+    --wifi-image: url(//resources/ash/common/network/wifi_2.svg);
+  }
+
+  .wifi[level='3'] {
+    --wifi-image: url(//resources/ash/common/network/wifi_3.svg);
+  }
+
+  .wifi[level='4'] {
+    --wifi-image: url(//resources/ash/common/network/wifi_4.svg);
+  }
+
+  .md-select {
+    margin-bottom: 16px;
+    width: 100%;
+  }
+</style>
+
+<settings-card header-text="Wi-Fi">
+  <template is="dom-if" if="[[!state_.available]]">
+    <div class="note secondary">[[unavailable_(state_)]]</div>
+  </template>
+  <template is="dom-if" if="[[noAdapter_(state_)]]">
+    <div class="note secondary">No Wi-Fi adapter was found.</div>
+  </template>
+  <template is="dom-if" if="[[hasAdapter_(state_)]]">
+    <div class="settings-box first">
+      <div class="start settings-box-text" id="wifiLabel" aria-hidden="true">
+        [[onOff_(state_.wifi)]]
+        <div class="secondary" hidden$="[[!state_.blocked]]">
+          Turned off by a hardware switch
+        </div>
+      </div>
+      <cr-toggle id="wifiToggle" checked="[[state_.wifi]]"
+          disabled="[[toggling_]]" on-change="onWifiChange_"
+          aria-label="Wi-Fi">
+      </cr-toggle>
+    </div>
+    <template is="dom-if" if="[[state_.wifi]]">
+      <div id="networks">
+        <template is="dom-repeat" items="[[state_.networks]]">
+          <div class="list-item hr">
+            <div class="wifi" level$="[[item.level]]"
+                connected$="[[isConnected_(item)]]"></div>
+            <div class="name">
+              [[item.name]]
+              <div class="secondary">[[describe_(item)]]</div>
+            </div>
+            <cr-icon-button class="icon-delete-gray" hidden$="[[!item.known]]"
+                title="Forget [[item.name]]" on-click="onForgetClick_">
+            </cr-icon-button>
+            <cr-button hidden$="[[!canJoin_(item)]]"
+                aria-label="Connect to [[item.name]]" on-click="onJoinClick_">
+              Connect
+            </cr-button>
+            <cr-button hidden$="[[!item.state]]"
+                aria-label="Disconnect from [[item.name]]"
+                on-click="onLeaveClick_">
+              [[leaveLabel_(item)]]
+            </cr-button>
+          </div>
+        </template>
+        <div class="note secondary hr" hidden$="[[state_.networks.length]]">
+          Looking for networks…
+        </div>
+      </div>
+      <cr-link-row class="hr" id="joinOther" label="Join other network"
+          on-click="onJoinOtherClick_">
+      </cr-link-row>
+    </template>
+  </template>
+  <div id="message" role="alert" hidden$="[[!message_]]">[[message_]]</div>
+</settings-card>
+
+<template is="dom-if" if="[[state_.wired.length]]">
+  <settings-card header-text="Ethernet">
+    <template is="dom-repeat" items="[[state_.wired]]">
+      <div class="list-item">
+        <iron-icon icon="os-settings:settings-ethernet"></iron-icon>
+        <div class="name">
+          [[item.name]]
+          <div class="secondary">[[describeWired_(item)]]</div>
+        </div>
+        <cr-button hidden$="[[!item.plugged]]" on-click="onWiredClick_">
+          [[wiredLabel_(item)]]
+        </cr-button>
+      </div>
+    </template>
+  </settings-card>
+</template>
+
+<template is="dom-if" if="[[state_.available]]">
+  <settings-card>
+    <cr-link-row id="advanced" label="Advanced connections"
+        sub-label="VPN, static addresses and work or school networks"
+        on-click="onAdvancedClick_" external>
+    </cr-link-row>
+  </settings-card>
+</template>
+
+<template is="dom-if" if="[[dialog_]]" restamp>
+  <cr-dialog id="dialog" show-on-attach on-close="onDialogClose_">
+    <div slot="title">[[dialogTitle_(dialog_)]]</div>
+    <div slot="body">
+      <template is="dom-if" if="[[!dialog_.name]]">
+        <cr-input id="ssid" label="Network name" value="{{ssid_}}" autofocus
+            disabled="[[joining_]]">
+        </cr-input>
+        <select class="md-select" id="security" aria-label="Security"
+            value="{{security_::change}}" disabled="[[joining_]]">
+          <option value="psk">Password (WPA2 or WPA3)</option>
+          <option value="sae">Password (WPA3 only)</option>
+          <option value="none">No password</option>
+        </select>
+      </template>
+      <cr-input id="password" label="Password" type="password"
+          value="{{password_}}" autofocus="[[dialog_.name]]"
+          hidden$="[[!needsPassword_(dialog_, security_)]]"
+          disabled="[[joining_]]" on-keydown="onPasswordKeydown_">
+      </cr-input>
+      <div id="dialogError" role="alert">[[dialogError_]]</div>
+    </div>
+    <div slot="button-container">
+      <cr-button class="cancel-button" on-click="onCancelClick_">
+        Cancel
+      </cr-button>
+      <cr-button id="join" class="action-button" on-click="onDialogJoinClick_"
+          disabled="[[joining_]]">
+        [[joinLabel_(joining_)]]
+      </cr-button>
+    </div>
+  </cr-dialog>
+</template>

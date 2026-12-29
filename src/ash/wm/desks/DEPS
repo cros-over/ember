@@ -1,0 +1,7 @@
+specific_include_rules = {
+  # TODO(crbug.com/40198320): Remove.
+  "desks_controller\\.cc": [
+    "+components/user_manager/user_manager.h",
+    "+chromeos/components/kiosk/kiosk_utils.h",
+  ],
+}

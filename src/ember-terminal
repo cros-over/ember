@@ -1,0 +1,33 @@
+#!/usr/bin/python3
+import os
+import pwd
+import sys
+import shutil
+
+import gi
+
+gi.require_version("Gtk", "3.0")
+gi.require_version("Vte", "2.91")
+from gi.repository import GLib, Gtk, Vte
+
+window = Gtk.Window(title="Ember Terminal")
+window.set_default_size(760, 450)
+terminal = Vte.Terminal()
+window.add(terminal)
+window.connect("destroy", Gtk.main_quit)
+terminal.connect("child-exited", lambda *_: window.destroy())
+terminal.connect("window-title-changed",
+                 lambda t: window.set_title(t.get_window_title() or "Ember Terminal"))
+shell = pwd.getpwuid(os.getuid()).pw_shell
+if sys.argv[1:] == ["--network"]:
+    shell = shutil.which("nmtui")
+    if not shell:
+        dialog = Gtk.MessageDialog(text="Install NetworkManager's nmtui to manage connections.",
+                                    buttons=Gtk.ButtonsType.CLOSE)
+        dialog.run()
+        sys.exit(1)
+    window.set_title("Network connections")
+terminal.spawn_sync(Vte.PtyFlags.DEFAULT, os.path.expanduser("~"), [shell],
+                    None, GLib.SpawnFlags.DEFAULT, None, None, None)
+window.show_all()
+Gtk.main()

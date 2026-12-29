@@ -1,0 +1,17 @@
+include_rules = [
+  "+ash/resources/vector_icons",
+  "+ash/strings",
+  "+chromeos/utils",
+  "+components/sync",
+  "+third_party/skia",
+  "+ui/accessibility",
+  "+ui/aura",
+  "+ui/base",
+  "+ui/display",
+  "+ui/compositor",
+  "+ui/events",
+  "+ui/gfx",
+  "+ui/strings/grit/ui_strings.h",
+  "+ui/views",
+  "+ui/wm/core",
+]

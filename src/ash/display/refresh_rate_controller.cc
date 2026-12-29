@@ -1,0 +1,212 @@
+// Copyright 2023 The Chromium Authors
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+
+#include "ash/display/refresh_rate_controller.h"
+
+#include <string>
+
+#include "ash/constants/ash_features.h"
+#include "ash/constants/ash_switches.h"
+#include "ash/shell.h"
+#include "base/check.h"
+#include "base/command_line.h"
+#include "base/strings/string_number_conversions.h"
+#include "base/strings/string_util.h"
+#include "ui/aura/window_tree_host.h"
+#include "ui/compositor/compositor.h"
+#include "ui/display/screen.h"
+#include "ui/display/types/display_snapshot.h"
+#include "ui/display/util/display_util.h"
+
+namespace ash {
+namespace {
+
+const float kMinThrottledRefreshRate = 59.f;
+
+using DisplayStateList = display::DisplayConfigurator::DisplayStateList;
+using RefreshRateOverrideMap =
+    display::DisplayConfigurator::RefreshRateOverrideMap;
+
+std::string RefreshRatesToString(const std::vector<float>& refresh_rates) {
+  std::vector<std::string> entries;
+  for (auto refresh_rate : refresh_rates) {
+    entries.push_back(base::NumberToString(refresh_rate));
+  }
+  return "{" + base::JoinString(entries, ", ") + "}";
+}
+}  // namespace
+
+RefreshRateController::RefreshRateController(
+    display::DisplayConfigurator* display_configurator,
+    PowerStatus* power_status)
+    : display_configurator_(display_configurator),
+      power_status_(power_status),
+      force_throttle_(base::CommandLine::ForCurrentProcess()->HasSwitch(
+          switches::kForceRefreshRateThrottle)) {
+  power_status_observer_.Observe(power_status);
+  display_configurator_observer_.Observe(display_configurator);
+  OnDisplayConfigurationChanged(display_configurator->cached_displays());
+}
+
+RefreshRateController::~RefreshRateController() = default;
+
+void RefreshRateController::OnPowerStatusChanged() {
+  RefreshOverrideState();
+}
+
+void RefreshRateController::OnDisplayConfigurationChanged(
+    const DisplayStateList& displays) {
+  for (const display::DisplaySnapshot* snapshot : displays) {
+    if (!snapshot->current_mode()) {
+      continue;
+    }
+    UpdateSeamlessRefreshRates(snapshot->display_id());
+  }
+}
+
+void RefreshRateController::StopObservingPowerStatusForTest() {
+  power_status_observer_.Reset();
+  power_status_ = nullptr;
+}
+
+void RefreshRateController::UpdateSeamlessRefreshRates(int64_t display_id) {
+  auto callback =
+      base::BindOnce(&RefreshRateController::OnSeamlessRefreshRatesReceived,
+                     weak_ptr_factory_.GetWeakPtr(), display_id);
+  display_configurator_->GetSeamlessRefreshRates(display_id,
+                                                 std::move(callback));
+}
+
+void RefreshRateController::OnSeamlessRefreshRatesReceived(
+    int64_t display_id,
+    const std::optional<std::vector<float>>& received_refresh_rates) {
+  VLOG(3) << "Received refresh rates for display " << display_id << ": "
+          << (received_refresh_rates
+                  ? RefreshRatesToString(*received_refresh_rates)
+                  : "empty");
+
+  if (!received_refresh_rates || received_refresh_rates->empty()) {
+    // These cases could occur if there is a race between requesting the refresh
+    // rates and some display topology change such as removing or disabling a
+    // display.
+    display_refresh_rates_.erase(display_id);
+    refresh_rate_preferences_.erase(display_id);
+    return;
+  }
+
+  // Sort in ascending order.
+  std::vector<float> refresh_rates = received_refresh_rates.value();
+  std::sort(refresh_rates.begin(), refresh_rates.end());
+
+  // If the received refresh rates are equal to the last received refresh rates,
+  // then we're done.
+  auto it = display_refresh_rates_.find(display_id);
+  if (it != display_refresh_rates_.end() && it->second == refresh_rates) {
+    return;
+  }
+
+  // Insert the new refresh rates, possibly replacing the old ones.
+  display_refresh_rates_[display_id] = std::move(refresh_rates);
+  refresh_rate_preferences_.erase(display_id);
+
+  RefreshOverrideState();
+
+  aura::Window* window = Shell::GetRootWindowForDisplayId(display_id);
+  if (window) {
+    window->GetHost()->compositor()->SetSeamlessRefreshRates(
+        display_refresh_rates_[display_id]);
+  }
+}
+
+void RefreshRateController::RefreshOverrideState() {
+  if (!base::FeatureList::IsEnabled(
+          ash::features::kSeamlessRefreshRateSwitching)) {
+    return;
+  }
+
+  RefreshRateOverrideMap refresh_rate_overrides = GetThrottleOverrides();
+
+  // Use preferred refresh rates instead of throttled refresh rates if present.
+  for (const auto& it : refresh_rate_preferences_) {
+    if (display_refresh_rates_.contains(it.first)) {
+      refresh_rate_overrides[it.first] = it.second;
+    }
+  }
+
+  display_configurator_->SetRefreshRateOverrides(refresh_rate_overrides);
+}
+
+bool RefreshRateController::ShouldThrottle() const {
+  return force_throttle_ || power_status_->IsBatterySaverActive() ||
+         !power_status_->IsMainsChargerConnected();
+}
+
+RefreshRateOverrideMap RefreshRateController::GetThrottleOverrides() const {
+  if (!ShouldThrottle()) {
+    return {};
+  }
+
+  // Update the override state for each display.
+  RefreshRateOverrideMap refresh_rate_overrides;
+  for (const auto& it : display_refresh_rates_) {
+    // Only throttle the internal display.
+    if (!display::IsInternalDisplayId(it.first)) {
+      continue;
+    }
+
+    // Filter out refresh rates lower than the minimum.
+    std::vector<float> throttle_candidates;
+    for (auto refresh_rate : it.second) {
+      if (refresh_rate >= kMinThrottledRefreshRate) {
+        throttle_candidates.push_back(refresh_rate);
+      }
+    }
+
+    if (throttle_candidates.size() < 2) {
+      VLOG(3) << "Fewer than 2 throttle candidates for display " << it.first;
+      continue;
+    }
+
+    refresh_rate_overrides[it.first] = throttle_candidates.front();
+    VLOG(3) << "Request refresh rate for display " << it.first << ": "
+            << refresh_rate_overrides[it.first];
+  }
+
+  return refresh_rate_overrides;
+}
+
+void RefreshRateController::OnSetPreferredRefreshRate(
+    aura::WindowTreeHost* host,
+    float preferred_refresh_rate) {
+  CHECK(display::Screen::HasScreen());
+  const int64_t display_id =
+      display::Screen::Get()->GetDisplayNearestWindow(host->window()).id();
+
+  // Only honor preferences for the internal display.
+  if (!display::IsInternalDisplayId(display_id)) {
+    return;
+  }
+
+  // No change.
+  const auto& it = refresh_rate_preferences_.find(display_id);
+  if (it != refresh_rate_preferences_.end() &&
+      it->second == preferred_refresh_rate) {
+    return;
+  }
+
+  if (preferred_refresh_rate) {
+    refresh_rate_preferences_[display_id] = preferred_refresh_rate;
+  } else {
+    refresh_rate_preferences_.erase(display_id);
+  }
+
+  RefreshOverrideState();
+}
+
+void RefreshRateController::OnWindowTreeHostCreated(
+    aura::WindowTreeHost* host) {
+  host->AddObserver(this);
+}
+
+}  // namespace ash

@@ -1,0 +1,97 @@
+<style include="settings-shared">
+  #identity {
+    align-items: center;
+    display: flex;
+    gap: 20px;
+    padding: 16px 20px;
+  }
+
+  #identity img {
+    border-radius: 50%;
+    height: 72px;
+    width: 72px;
+  }
+
+  #name {
+    --cr-input-error-display: none;
+    max-width: 320px;
+  }
+
+  #pictures {
+    display: grid;
+    gap: 8px;
+    grid-template-columns: repeat(auto-fill, 64px);
+    padding: 8px 20px 20px;
+  }
+
+  #pictures button {
+    background: none;
+    border: 2px solid transparent;
+    border-radius: 50%;
+    cursor: pointer;
+    height: 64px;
+    padding: 2px;
+    width: 64px;
+  }
+
+  #pictures button[aria-checked=true] {
+    border-color: var(--cros-sys-primary);
+  }
+
+  #pictures button:focus-visible {
+    outline: 2px solid var(--cros-sys-focus_ring);
+    outline-offset: 2px;
+  }
+
+  #pictures img {
+    border-radius: 50%;
+    display: block;
+    height: 100%;
+    width: 100%;
+  }
+
+  #message {
+    min-height: 20px;
+    padding: 0 20px 12px;
+  }
+
+  #message[error] {
+    color: var(--cros-sys-error);
+  }
+</style>
+
+<settings-card header-text="Profile">
+  <template is="dom-if" if="[[profile_]]">
+    <div id="identity">
+      <img src="/ember-avatars/[[profile_.avatar]].png" alt="">
+      <div>
+        <cr-input id="name" label="Display name" maxlength="64"
+            value="[[profile_.name]]" on-change="onNameChange_">
+        </cr-input>
+        <div class="secondary">Signed in to Linux as [[profile_.login]]</div>
+      </div>
+    </div>
+    <div id="pictures" role="radiogroup" aria-label="Profile picture">
+      <template is="dom-repeat" items="[[profile_.avatars]]">
+        <button role="radio" title="[[item.label]]" aria-label="[[item.label]]"
+            aria-checked$="[[isSelected_(item.index, profile_.avatar)]]"
+            on-click="onPictureClick_">
+          <img src="/ember-avatars/[[item.index]].png" alt="" loading="lazy">
+        </button>
+      </template>
+    </div>
+    <div class="settings-box two-line" hidden$="[[!profile_.login_picture]]">
+      <div class="start settings-box-text">
+        Linux login screen
+        <div class="secondary">Show this picture where you sign in</div>
+      </div>
+      <cr-button id="loginPicture" on-click="onLoginPictureClick_"
+          disabled="[[saving_]]">
+        Use picture
+      </cr-button>
+    </div>
+  </template>
+  <div id="message" class="secondary" role="status" error$="[[error_]]">
+    [[message_]]
+  </div>
+</settings-card>

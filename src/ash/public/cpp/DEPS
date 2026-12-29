@@ -1,0 +1,15 @@
+include_rules = [
+  "+chromeos/ash/services",
+  "+chromeos/resources/grit/chromeos_strings.h",
+  "+chromeos/services",
+  "+cc/metrics",
+  "+components/prefs",
+  "+components/tab_groups",
+  "+components/sync_device_info",
+  "+components/user_manager",
+  "+services/data_decoder/public",
+  "+services/device/public",
+  "+ui/chromeos/styles",
+  "+ui/display",
+]
+

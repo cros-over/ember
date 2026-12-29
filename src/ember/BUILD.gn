@@ -1,0 +1,35 @@
+import("//build/config/chromeos/args.gni")
+
+assert(is_chromeos && !is_chromeos_device)
+
+executable("ember_shell") {
+  testonly = true
+  sources = [
+    "ember_launch.h",
+    "main.cc",
+  ]
+  deps = [
+    "//ash",
+    "//ash:test_support",
+    "//ash/app_list",
+    "//ash/app_list:test_support",
+    "//ash/public/cpp",
+    "//base",
+    "//base:i18n",
+    "//base/test:test_support",
+    "//chromeos/ash/components:test_support",
+    "//components/exo",
+    "//components/exo:test_support",
+    "//components/exo/server",
+    "//components/prefs:test_support",
+    "//components/user_manager",
+    "//mojo/core/embedder",
+    "//services/network:test_support",
+    "//skia",
+    "//skia:skia_core_public_headers",
+    "//ui/base",
+    "//ui/compositor:test_support",
+    "//ui/gfx",
+    "//ui/gfx/codec",
+  ]
+}

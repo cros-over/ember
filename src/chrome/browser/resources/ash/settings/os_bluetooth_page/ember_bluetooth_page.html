@@ -1,0 +1,120 @@
+<style include="settings-shared">
+  .list-item {
+    gap: 12px;
+    min-height: 56px;
+    padding: 0 20px;
+  }
+
+  .name {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .note {
+    padding: 16px 20px;
+  }
+
+  #message {
+    color: var(--cros-sys-error);
+    padding: 0 20px 16px;
+  }
+
+  #dialogError {
+    color: var(--cros-sys-error);
+    margin-top: 8px;
+    min-height: 20px;
+  }
+
+  #code {
+    font-size: 28px;
+    letter-spacing: 4px;
+    margin: 16px 0;
+  }
+</style>
+
+<settings-card header-text="Bluetooth">
+  <template is="dom-if" if="[[!state_.available]]">
+    <div class="note secondary">[[unavailable_(state_)]]</div>
+  </template>
+  <template is="dom-if" if="[[state_.available]]">
+    <div class="settings-box first">
+      <div class="start settings-box-text" aria-hidden="true">
+        [[onOff_(state_.powered)]]
+      </div>
+      <cr-toggle id="bluetoothToggle" checked="[[state_.powered]]"
+          disabled="[[toggling_]]" on-change="onPowerChange_"
+          aria-label="Bluetooth">
+      </cr-toggle>
+    </div>
+  </template>
+  <div id="message" role="alert" hidden$="[[!message_]]">[[message_]]</div>
+</settings-card>
+
+<template is="dom-if" if="[[state_.powered]]">
+  <settings-card header-text="Your devices">
+    <div id="paired">
+      <template is="dom-repeat" items="[[paired_]]">
+          <div class="list-item hr">
+            <iron-icon icon="[[icon_(item)]]"></iron-icon>
+            <div class="name">
+              [[item.name]]
+              <div class="secondary">[[describe_(item)]]</div>
+            </div>
+            <cr-icon-button class="icon-delete-gray" title="Forget [[item.name]]"
+                disabled="[[isBusy_(item)]]" on-click="onForgetClick_">
+            </cr-icon-button>
+            <cr-button disabled="[[isBusy_(item)]]" on-click="onConnectClick_">
+              [[connectLabel_(item)]]
+            </cr-button>
+          </div>
+      </template>
+      <div class="note secondary" hidden$="[[paired_.length]]">
+        No paired devices
+      </div>
+    </div>
+  </settings-card>
+  <settings-card header-text="Pair a new device">
+    <div id="found">
+      <template is="dom-repeat" items="[[found_]]">
+          <div class="list-item hr">
+            <iron-icon icon="[[icon_(item)]]"></iron-icon>
+            <div class="name">
+              [[item.name]]
+              <div class="secondary">[[describe_(item)]]</div>
+            </div>
+            <cr-button disabled="[[isBusy_(item)]]" on-click="onPairClick_"
+                aria-label="Pair [[item.name]]">
+              Pair
+            </cr-button>
+          </div>
+      </template>
+      <div class="note secondary">
+        Looking for devices. Put your device in pairing mode and keep it nearby.
+      </div>
+    </div>
+  </settings-card>
+</template>
+
+<template is="dom-if" if="[[prompt_]]" restamp>
+  <cr-dialog id="dialog" show-on-attach on-close="onDialogClose_">
+    <div slot="title">Pair with [[prompt_.name]]</div>
+    <div slot="body">
+      <div>[[instructions_(prompt_)]]</div>
+      <div id="code" hidden$="[[!prompt_.code]]">[[prompt_.code]]</div>
+      <cr-input id="answer" label="Code" value="{{code_}}" autofocus
+          hidden$="[[!needsCode_(prompt_)]]">
+      </cr-input>
+      <div id="dialogError" role="alert">[[dialogError_]]</div>
+    </div>
+    <div slot="button-container">
+      <cr-button class="cancel-button" on-click="onRejectClick_">
+        Cancel
+      </cr-button>
+      <cr-button id="accept" class="action-button" on-click="onAcceptClick_"
+          hidden$="[[isDisplay_(prompt_)]]">
+        Pair
+      </cr-button>
+    </div>
+  </cr-dialog>
+</template>

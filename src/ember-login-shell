@@ -1,0 +1,14 @@
+#!/usr/bin/python3
+import os
+import pwd
+
+user = pwd.getpwuid(os.getuid())
+if not user.pw_uid or not os.path.isabs(user.pw_shell):
+    raise SystemExit("Terminal requires a regular Linux account with a login shell.")
+os.environ.update(HOME=user.pw_dir, USER=user.pw_name, LOGNAME=user.pw_name,
+                  WAYLAND_DISPLAY=os.environ.pop("EMBER_DISPLAY"),
+                  GDK_BACKEND="wayland", QT_QPA_PLATFORM="wayland")
+for name in ("XDG_CONFIG_HOME", "CROS_USER_ID_HASH", "FONTCONFIG_FILE"):
+    os.environ.pop(name, None)
+os.chdir(user.pw_dir)
+os.execv(user.pw_shell, [user.pw_shell])

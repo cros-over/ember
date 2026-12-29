@@ -1,0 +1,4 @@
+include_rules = [
+  "+cc/resources/resource_pool.h",
+  "+components/viz/client/client_resource_provider.h",
+]

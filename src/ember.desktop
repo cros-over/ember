@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=Ember
+Comment=Experimental ChromiumOS Ash desktop
+Exec=env EMBER_LOGIN_SESSION=1 /usr/local/bin/ember-session
+TryExec=/usr/local/bin/ember-session
+Type=Application
+DesktopNames=Ember

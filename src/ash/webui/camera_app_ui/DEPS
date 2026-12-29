@@ -1,0 +1,15 @@
+include_rules = [
+  "+chromeos/ash/components/dbus/session_manager",
+  "+chromeos/ash/components/mojo_service_manager",
+  "+components/content_settings/core/common",
+  "+components/device_event_log",
+  "+components/media_device_salt",
+  "+components/metrics/structured/test",
+  "+components/onc",
+  "+services/video_capture/public/mojom/video_capture_service.mojom.h",
+  "+third_party/blink/public/common/storage_key",
+
+  # TODO(crbug.com/386148857): Temporarily refer chromeos/ash/experiences
+  # from here for arc directory migration. Fix this later.
+  "+chromeos/ash/experiences/arc/intent_helper",
+]
