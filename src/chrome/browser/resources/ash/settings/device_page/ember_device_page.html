@@ -1,0 +1,300 @@
+<style include="settings-shared md-select">
+  .row {
+    align-items: center;
+    display: flex;
+    gap: 16px;
+    min-height: 64px;
+    padding: 0 20px;
+  }
+
+  .label {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .heading {
+    color: var(--cros-sys-primary);
+    font-weight: 500;
+    padding: 16px 20px 0;
+  }
+
+  .note {
+    padding: 16px 20px;
+  }
+
+  .md-select {
+    width: 260px;
+  }
+
+  cr-slider {
+    width: 260px;
+  }
+
+  #message {
+    background: var(--cros-sys-error_container);
+    border-radius: 12px;
+    color: var(--cros-sys-on_error_container);
+    margin-bottom: 16px;
+    padding: 12px 20px;
+    position: sticky;
+    top: 16px;
+    z-index: 1;
+  }
+</style>
+
+<div id="message" role="alert" hidden$="[[!message_]]">[[message_]]</div>
+<template is="dom-if" if="[[!state_]]">
+  <settings-card header-text="Device">
+    <div class="note secondary">Checking…</div>
+  </settings-card>
+</template>
+
+<template is="dom-if" if="[[state_]]" restamp>
+  <settings-card id="sound" header-text="Sound">
+    <template is="dom-if" if="[[!state_.sound]]">
+      <div class="note secondary">
+        No PulseAudio or PipeWire sound server is running.
+      </div>
+    </template>
+    <template is="dom-if" if="[[state_.sound]]">
+      <template is="dom-repeat" items="[[soundRows_(state_.sound)]]">
+        <div class="row hr" hidden$="[[item.devices.length]]">
+          <div class="label">[[item.label]]</div>
+          <div class="secondary">None found</div>
+        </div>
+        <template is="dom-if" if="[[item.devices.length]]">
+          <div class="row hr">
+            <div class="label" aria-hidden="true">[[item.label]]</div>
+            <select class="md-select" aria-label="[[item.label]]"
+                on-change="onSoundDeviceChange_">
+              <template is="dom-repeat" items="[[item.devices]]" as="choice">
+                <option value="[[choice.id]]"
+                    selected="[[equal_(choice.id, item.current)]]">
+                  [[choice.name]]
+                </option>
+              </template>
+            </select>
+          </div>
+          <div class="row hr">
+            <div class="label" aria-hidden="true">[[item.volumeLabel]]</div>
+            <cr-slider min="0" max="100" value="[[item.volume]]"
+                aria-label="[[item.volumeLabel]]"
+                on-cr-slider-value-changed="onVolumeChange_">
+            </cr-slider>
+          </div>
+          <div class="row hr">
+            <div class="label" aria-hidden="true">[[item.muteLabel]]</div>
+            <cr-toggle checked="[[item.muted]]" aria-label="[[item.muteLabel]]"
+                on-change="onMuteChange_">
+            </cr-toggle>
+          </div>
+        </template>
+      </template>
+    </template>
+  </settings-card>
+
+  <settings-card id="displays" header-text="Display">
+    <div class="row" hidden$="[[!hasBrightness_(state_)]]">
+      <div class="label" aria-hidden="true">Brightness</div>
+      <cr-slider min="5" max="100" value="[[state_.brightness]]"
+          aria-label="Brightness"
+          on-cr-slider-value-changed="onBrightnessChange_">
+      </cr-slider>
+    </div>
+    <div class="row hr">
+      <div class="label" aria-hidden="true">
+        Display and text size
+      </div>
+      <select class="md-select" id="zoom" aria-label="Display and text size"
+          on-change="onZoomChange_">
+        <template is="dom-repeat" items="[[zooms_(state_)]]">
+          <option value="[[item]]" selected="[[equal_(item, state_.zoom)]]">
+            [[percent_(item)]]
+          </option>
+        </template>
+      </select>
+    </div>
+    <template is="dom-if" if="[[state_.layout]]">
+      <div class="row hr">
+        <div class="label" aria-hidden="true">Use</div>
+        <select class="md-select" id="arrangement" aria-label="Displays to use"
+            on-change="onArrangementChange_">
+          <template is="dom-repeat" items="[[arrangements_(state_)]]">
+            <option value="[[item.id]]"
+                selected="[[equal_(item.id, state_.layout)]]">
+              [[item.name]]
+            </option>
+          </template>
+        </select>
+      </div>
+    </template>
+    <template is="dom-repeat" items="[[activeDisplays_(state_.displays)]]">
+      <div class="heading hr">[[item.name]]</div>
+      <div class="row">
+        <div class="label" aria-hidden="true">Resolution</div>
+        <select class="md-select" data-key="size"
+            aria-label="[[item.name]] resolution" on-change="onDisplayChange_">
+          <template is="dom-repeat" items="[[item.sizes]]" as="choice">
+            <option value="[[choice]]"
+                selected="[[equal_(choice, item.size)]]">
+              [[sizeLabel_(choice)]]
+            </option>
+          </template>
+        </select>
+      </div>
+      <div class="row hr" hidden$="[[!item.rates.length]]">
+        <div class="label" aria-hidden="true">Refresh rate</div>
+        <select class="md-select" data-key="rate"
+            aria-label="[[item.name]] refresh rate"
+            on-change="onDisplayChange_">
+          <template is="dom-repeat" items="[[item.rates]]" as="choice">
+            <option value="[[choice]]"
+                selected="[[equal_(choice, item.rate)]]">
+              [[choice]] Hz
+            </option>
+          </template>
+        </select>
+      </div>
+      <div class="row hr">
+        <div class="label" aria-hidden="true">Orientation</div>
+        <select class="md-select" data-key="rotation"
+            aria-label="[[item.name]] orientation"
+            on-change="onDisplayChange_">
+          <template is="dom-repeat" items="[[rotations_]]" as="choice">
+            <option value="[[choice.id]]"
+                selected="[[equal_(choice.id, item.rotation)]]">
+              [[choice.name]]
+            </option>
+          </template>
+        </select>
+      </div>
+    </template>
+    <div class="row hr">
+      <div class="label" aria-hidden="true">
+        Night Light
+        <div class="secondary">
+          Make it easier to look at your screen in dim light
+        </div>
+      </div>
+      <cr-toggle id="night" checked="[[state_.night]]" aria-label="Night Light"
+          on-change="onNightChange_">
+      </cr-toggle>
+    </div>
+    <div class="row hr" hidden$="[[!state_.night]]">
+      <div class="label" aria-hidden="true">Color temperature</div>
+      <cr-slider id="warmth" min="0" max="100" value="[[warmth_(state_.warmth)]]"
+          aria-label="Night Light color temperature"
+          on-cr-slider-value-changed="onNightChange_">
+      </cr-slider>
+    </div>
+  </settings-card>
+
+  <settings-card id="pointers" header-text="Mouse and touchpad">
+    <div class="note secondary" hidden$="[[state_.pointers.length]]">
+      No adjustable mouse or touchpad was found.
+    </div>
+    <template is="dom-repeat" items="[[state_.pointers]]" as="pointer">
+      <div class="heading">[[pointer.id]]</div>
+      <div class="row">
+        <div class="label" aria-hidden="true">Pointer speed</div>
+        <cr-slider min="0" max="100" value="[[pointer.speed]]"
+            aria-label="[[pointer.id]] pointer speed"
+            on-cr-slider-value-changed="onSpeedChange_">
+        </cr-slider>
+      </div>
+      <template is="dom-repeat" items="[[pointer.toggles]]">
+        <div class="row hr">
+          <div class="label" aria-hidden="true">
+            [[item.label]]
+            <div class="secondary">[[item.description]]</div>
+          </div>
+          <cr-toggle checked="[[item.on]]" data-pointer$="[[pointer.id]]"
+              aria-label="[[item.label]]"
+              on-change="onPointerToggle_">
+          </cr-toggle>
+        </div>
+      </template>
+    </template>
+  </settings-card>
+
+  <settings-card id="keyboard" header-text="Keyboard">
+    <template is="dom-if" if="[[state_.keyboard.layouts.length]]">
+      <div class="row">
+        <div class="label" aria-hidden="true">Layout</div>
+        <select class="md-select" id="layout" aria-label="Keyboard layout"
+            on-change="onLayoutChange_">
+          <template is="dom-repeat" items="[[state_.keyboard.layouts]]">
+            <option value="[[item.id]]"
+                selected="[[equal_(item.id, state_.keyboard.layout)]]">
+              [[item.name]]
+            </option>
+          </template>
+        </select>
+      </div>
+      <div class="row hr" hidden$="[[!state_.keyboard.variants.length]]">
+        <div class="label" aria-hidden="true">Variant</div>
+        <select class="md-select" id="variant" aria-label="Keyboard variant"
+            on-change="onVariantChange_">
+          <option value="" selected="[[!state_.keyboard.variant]]">
+            Standard
+          </option>
+          <template is="dom-repeat" items="[[state_.keyboard.variants]]">
+            <option value="[[item.id]]"
+                selected="[[equal_(item.id, state_.keyboard.variant)]]">
+              [[item.name]]
+            </option>
+          </template>
+        </select>
+      </div>
+    </template>
+    <template is="dom-if" if="[[state_.keyboard.repeat]]">
+      <div class="row hr">
+        <div class="label" aria-hidden="true">Repeat a key while it is held</div>
+        <cr-toggle checked="[[state_.keyboard.repeat.on]]"
+            aria-label="Repeat a key while it is held"
+            on-change="onRepeatToggle_">
+        </cr-toggle>
+      </div>
+      <div class="row hr" hidden$="[[!state_.keyboard.repeat.on]]">
+        <div class="label" aria-hidden="true">Delay before repeating</div>
+        <cr-slider data-key="delay" min="150" max="1000"
+            value="[[state_.keyboard.repeat.delay]]"
+            aria-label="Delay before repeating"
+            on-cr-slider-value-changed="onRepeatChange_">
+        </cr-slider>
+      </div>
+      <div class="row hr" hidden$="[[!state_.keyboard.repeat.on]]">
+        <div class="label" aria-hidden="true">Repeat speed</div>
+        <cr-slider data-key="rate" min="5" max="60"
+            value="[[state_.keyboard.repeat.rate]]" aria-label="Repeat speed"
+            on-cr-slider-value-changed="onRepeatChange_">
+        </cr-slider>
+      </div>
+    </template>
+    <cr-link-row class="hr" label="View keyboard shortcuts" external
+        on-click="onShortcutsClick_">
+    </cr-link-row>
+    <cr-link-row class="hr" label="Spell check"
+        sub-label="Languages and custom words" on-click="onInputClick_">
+    </cr-link-row>
+  </settings-card>
+</template>
+
+<template is="dom-if" if="[[confirming_]]" restamp>
+  <cr-dialog id="dialog" show-on-attach on-close="onConfirmClose_">
+    <div slot="title">Keep these display settings?</div>
+    <div slot="body">
+      Returning to the previous settings in [[state_.confirm]] seconds.
+    </div>
+    <div slot="button-container">
+      <cr-button class="cancel-button" on-click="onRevertClick_">
+        Go back
+      </cr-button>
+      <cr-button id="keep" class="action-button" on-click="onKeepClick_"
+          autofocus>
+        Keep
+      </cr-button>
+    </div>
+  </cr-dialog>
+</template>

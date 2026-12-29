@@ -6,6 +6,7 @@
 
 #include "ash/constants/tray_background_view_catalog.h"
 #include "ash/glanceables/glanceables_controller.h"
+#include "ash/login/ember_greeter.h"
 #include "ash/public/cpp/ash_view_ids.h"
 #include "ash/session/session_controller_impl.h"
 #include "ash/shell.h"
@@ -136,6 +137,10 @@ std::u16string DateTray::CalculateAccessibleName() {
 }
 
 void DateTray::OnButtonPressed(const ui::Event& event) {
+  if (EmberGreeter::Get()) {
+    return;
+  }
+
   // Lets the `unified_system_tray_` decide whether to show the bubble or not,
   // since it's the owner of the bubble view.
   if (is_active()) {

@@ -1,0 +1,5 @@
+[Desktop Entry]
+Name=Ember
+Comment=ChromeOS login screen
+Exec=/usr/local/bin/ember-greeter
+Type=Application

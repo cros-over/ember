@@ -351,6 +351,8 @@ class ASH_EXPORT WallpaperControllerImpl
   void OnActiveUserSessionChanged(const AccountId& account_id) override;
 
   // display::DisplayObserver:
+  void OnDisplayMetricsChanged(const display::Display& display,
+                               uint32_t changed_metrics) override;
   void OnDisplayTabletStateChanged(display::TabletState state) override;
 
   // ScheduledFeature::CheckpointObserver:

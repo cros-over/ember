@@ -171,6 +171,7 @@ class ASH_EXPORT NightLightControllerImpl
   void ReapplyColorTemperatures();
 
   void NotifyStatusChanged();
+  void SaveEmberState();
 
   void NotifyClientWithScheduleChange();
 

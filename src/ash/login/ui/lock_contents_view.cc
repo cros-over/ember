@@ -16,6 +16,7 @@
 #include "ash/detachable_base/detachable_base_pairing_status.h"
 #include "ash/focus/focus_cycler.h"
 #include "ash/ime/ime_controller_impl.h"
+#include "ash/login/ember_greeter.h"
 #include "ash/login/login_screen_controller.h"
 #include "ash/login/ui/auth_error_bubble.h"
 #include "ash/login/ui/bottom_status_indicator.h"
@@ -2328,6 +2329,9 @@ void LockContentsView::PerformAction(LoginAcceleratorAction action) {
 }
 
 bool LockContentsView::GetSystemInfoVisibility() const {
+  if (EmberGreeter::Get()) {
+    return false;
+  }
   if (enable_system_info_enforced_.has_value()) {
     return enable_system_info_enforced_.value();
   } else {

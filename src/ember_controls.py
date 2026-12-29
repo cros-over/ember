@@ -11,6 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import ember_connections
+import ember_devices
 from ember_account import Account, CATALOG, login_picture
 from ember_linux import audio, change_audio, query, read
 
@@ -187,9 +188,7 @@ def menu(action, session):
 def serve(directory, session):
     os.environ.update(GDK_BACKEND="wayland", QT_QPA_PLATFORM="wayland",
                       WAYLAND_DISPLAY=str(directory.parent / "wayland-0"))
-    tools = {"network": [sys.executable, str(Path(os.environ["EMBER_BIN"]) / "ember-terminal"), "--network"],
-             "audio": ["pavucontrol", "--tab=3"],
-             "input": ["pavucontrol", "--tab=4"]}
+    tools = {"network": [sys.executable, str(Path(os.environ["EMBER_BIN"]) / "ember-terminal"), "--network"]}
     children = []
 
     def dialog(message):
@@ -205,6 +204,7 @@ def serve(directory, session):
     with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as channel, ThreadPoolExecutor(1) as worker:
         channel.bind(str(directory / "control"))
         threading.Thread(target=ember_connections.serve, args=(directory,), daemon=True).start()
+        threading.Thread(target=ember_devices.serve, args=(directory,), daemon=True).start()
         pending = worker.submit(refresh)
         while True:
             commands = []

@@ -110,6 +110,8 @@ class ASH_EXPORT ImeControllerImpl : public ImeController,
     return keyboard_layout_name_;
   }
 
+  void SetKeyboardLayoutName(const std::string& layout_name);
+
   ModeIndicatorObserver* mode_indicator_observer() const {
     return mode_indicator_observer_.get();
   }
@@ -150,6 +152,9 @@ class ASH_EXPORT ImeControllerImpl : public ImeController,
   // changes from the ImeControllerClient client (source of truth) which is in
   // another process. This is required for synchronous method calls in ash.
   std::string keyboard_layout_name_;
+
+  // True if the X server chooses the layout instead of the client.
+  const bool ember_;
 
   // True if the extended inputs should be available in general (emoji,
   // handwriting, voice).

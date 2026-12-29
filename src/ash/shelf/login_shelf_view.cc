@@ -12,6 +12,7 @@
 #include "ash/constants/ash_features.h"
 #include "ash/constants/ash_switches.h"
 #include "ash/focus/focus_cycler.h"
+#include "ash/login/ember_greeter.h"
 #include "ash/login/login_screen_controller.h"
 #include "ash/login/ui/lock_screen.h"
 #include "ash/metrics/login_metrics_recorder.h"
@@ -767,7 +768,7 @@ bool LoginShelfView::ShouldShowShutdownButton() const {
 // 6. There are no scoped guest buttons blockers active.
 // 7. The device is not in kiosk license mode.
 bool LoginShelfView::ShouldShowGuestButton() const {
-  if (!allow_guest_) {
+  if (!allow_guest_ || EmberGreeter::Get()) {
     return false;
   }
 
@@ -821,6 +822,10 @@ bool LoginShelfView::ShouldShowSignInButton() const {
 // 2. The device is not in kiosk license mode.
 // 3. The OOBE dialog or login extension UI is closed.
 bool LoginShelfView::ShouldShowAddUserButton() const {
+  if (EmberGreeter::Get()) {
+    return false;
+  }
+
   const SessionState session_state =
       Shell::Get()->session_controller()->GetSessionState();
 

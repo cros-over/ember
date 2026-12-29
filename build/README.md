@@ -91,8 +91,8 @@ Quick Settings in the source build controls the Linux host:
 |---|---|---|
 | Network | NetworkManager | **Network** in Settings |
 | Bluetooth | BlueZ | **Bluetooth** in Settings |
-| Volume and microphone | `pactl` (PulseAudio or PipeWire) | `pavucontrol` |
-| Brightness | `brightnessctl` | Ash display settings |
+| Volume and microphone | `pactl` (PulseAudio or PipeWire) | **Device** in Settings |
+| Brightness | `brightnessctl` | **Device** in Settings |
 | Account | Ember profile | **Accounts** in Settings |
 | Shut down, restart, suspend | `systemctl` | Confirmation, or `i3lock` first |
 | Lock | `i3lock` | |
@@ -122,7 +122,39 @@ Bluetooth pairing codes, and removes a new network again if joining it fails.
 **Advanced connections** opens `nmtui` for VPNs, static addresses and enterprise
 Wi-Fi. `tests/test_connections.py` runs it against `python3-dbusmock`.
 
-The **Device** page in Settings still shows simulated ChromeOS hardware.
+**Device** in Settings changes the host's sound (`pactl`), displays (`xrandr`),
+brightness, mouse and touchpad (`xinput` with the libinput driver) and keyboard
+layout and repeat (`setxkbmap`, `xset`) through `src/ember_devices.py`. Choices are
+saved in `~/.config/ember/devices.json` and applied before Ash starts at the next
+login. A display change reverts after 15 seconds unless it is kept. Display size
+and Night Light are Ash's own and are saved in the same file.
+
+Several monitors form one wide desktop or show the same picture. Ember has no
+per-monitor shelf. Printing, scanning, pen, drawing tablet and input method settings
+are hidden, because they need ChromeOS services. `tests/test_devices.py` runs the helper in
+`Xephyr` when it is installed and `DISPLAY` is set.
+
+## Login screen
+
+`ember-greeter` shows the ChromeOS login screen as a LightDM greeter. The packages install
+it but do not switch it on. To use it, set this in `/etc/lightdm/lightdm.conf`:
+
+```ini
+[Seat:*]
+greeter-session=ember-greeter
+```
+
+`src/ember_greeter.py` lists the PC's accounts, starts Ash with `--login-manager` and
+passes each typed password to LightDM over a private socket. Ash never decides a sign-in.
+It is cut off from ChromeOS's simulated one and aborts if anything tries to open a session
+inside it. After a correct password the helper starts the account's last session, or
+LightDM's default one, and Ash exits.
+
+The helper exits with status 1 if Ash stops, or shows no login screen within 60 seconds,
+and if LightDM hides the account list or has no accounts. Another greeter can then take
+over. It keeps its data in `~/.cache/ember-greeter` of LightDM's own account. The wallpaper
+is `/usr/share/backgrounds/cros-over.png` if it exists, or the one given with `--wallpaper`.
+There is no session menu, and accounts that need more than a password cannot sign in here.
 
 ## Packages
 
@@ -182,6 +214,10 @@ Run `bash tests/desktop.sh` to click through Quick Settings against simulated Li
 tools. It covers the hardware keys, lock, suspend and shutdown without touching the
 host. Set `EMBER_SHOTS` to a directory to keep screenshots. To test a package,
 extract it and set `EMBER_SESSION` to its `usr/bin/ember-session`.
+
+Run `bash tests/greeter.sh` to sign in through a real LightDM with test accounts, inside
+its own namespace. Set `EMBER_LIGHTDM` to a folder with LightDM's unpacked packages if it
+is not installed, and `EMBER_GREETER` to test a package's `usr/bin/ember-greeter`.
 
 Run `EMBER_NATIVE_APPS=1 bash tests/smoke.sh` with the snapshot to exercise the
 C++ transport, helper, icons and Wayland environment without compiling Chromium.

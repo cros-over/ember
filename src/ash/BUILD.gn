@@ -864,6 +864,8 @@ component("ash") {
     "lobster/lobster_metrics_recorder.h",
     "lobster/lobster_session_impl.cc",
     "lobster/lobster_session_impl.h",
+    "login/ember_greeter.cc",
+    "login/ember_greeter.h",
     "login/login_screen_controller.cc",
     "login/login_screen_controller.h",
     "login/security_token_request_controller.cc",

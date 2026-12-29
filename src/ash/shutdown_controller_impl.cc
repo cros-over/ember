@@ -6,6 +6,7 @@
 
 #include <utility>
 
+#include "ash/login/ember_greeter.h"
 #include "ash/session/session_controller_impl.h"
 #include "ash/shell.h"
 #include "ash/shutdown_reason.h"
@@ -38,6 +39,11 @@ void ShutdownControllerImpl::SetRebootOnShutdown(bool reboot_on_shutdown) {
 }
 
 void ShutdownControllerImpl::ShutDownOrReboot(ShutdownReason reason) {
+  if (auto* greeter = EmberGreeter::Get()) {
+    greeter->ShutDown();
+    return;
+  }
+
   // For developers on Linux desktop just exit the app.
   if (!base::SysInfo::IsRunningOnChromeOS()) {
     Shell::Get()->session_controller()->RequestSignOut();

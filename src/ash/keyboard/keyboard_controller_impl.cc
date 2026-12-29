@@ -29,6 +29,8 @@
 #include "base/feature_list.h"
 #include "base/functional/bind.h"
 #include "base/metrics/histogram_functions.h"
+#include "base/strings/string_number_conversions.h"
+#include "base/strings/string_split.h"
 #include "components/pref_registry/pref_registry_syncable.h"
 #include "components/prefs/pref_change_registrar.h"
 #include "components/prefs/pref_service.h"
@@ -375,6 +377,19 @@ void KeyboardControllerImpl::ObservePrefs(PrefService* prefs) {
 
   pref_change_registrar_ = std::make_unique<PrefChangeRegistrar>();
   pref_change_registrar_->Init(prefs);
+
+  const auto repeat = base::SplitString(
+      base::CommandLine::ForCurrentProcess()->GetSwitchValueASCII(
+          "ember-key-repeat"),
+      ",", base::TRIM_WHITESPACE, base::SPLIT_WANT_NONEMPTY);
+  int delay = 0;
+  int interval = 0;
+  if (repeat.size() == 3 && base::StringToInt(repeat[1], &delay) &&
+      base::StringToInt(repeat[2], &interval)) {
+    prefs->SetBoolean(prefs::kXkbAutoRepeatEnabled, repeat[0] == "1");
+    prefs->SetInteger(prefs::kXkbAutoRepeatDelay, delay);
+    prefs->SetInteger(prefs::kXkbAutoRepeatInterval, interval);
+  }
 
   // Immediately tell all our observers to load this user's saved preferences.
   SendKeyRepeatUpdate();

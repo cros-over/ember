@@ -455,7 +455,8 @@ void UnifiedSystemTrayController::ShowLocaleDetailedView() {
 
 void UnifiedSystemTrayController::ShowAudioDetailedView() {
   if (!EmberDirectory().empty()) {
-    EmberOpen(quick_settings_view_, "audio");
+    Shell::Get()->system_tray_model()->client()->ShowAudioSettings();
+    CloseEmberBubble(quick_settings_view_);
     return;
   }
   ShowDetailedView(std::make_unique<UnifiedAudioDetailedViewController>(this));
@@ -463,6 +464,11 @@ void UnifiedSystemTrayController::ShowAudioDetailedView() {
 }
 
 void UnifiedSystemTrayController::ShowDisplayDetailedView() {
+  if (!EmberDirectory().empty()) {
+    Shell::Get()->system_tray_model()->client()->ShowDisplaySettings();
+    CloseEmberBubble(quick_settings_view_);
+    return;
+  }
   ShowDetailedView(
       std::make_unique<QuickSettingsDisplayDetailedViewController>(this));
   showing_display_detailed_view_ = true;
@@ -570,7 +576,10 @@ void UnifiedSystemTrayController::InitFeatureTiles() {
       Shell::Get()->system_tray_model()->client()->ShowBluetoothSettings();
     }));
     tiles.push_back(LinuxTile(kLinuxMic, kImeMenuMicrophoneIcon,
-                              u"Microphone", "input", "mic"));
+                              u"Microphone", "", "mic"));
+    tiles.back()->SetCallback(settings_page(tiles.back().get(), [] {
+      Shell::Get()->system_tray_model()->client()->ShowAudioSettings();
+    }));
     tiles.push_back(LinuxTile(kLinuxAccount, kSystemMenuNewUserIcon,
                               u"Local account", "", ""));
     tiles.back()->SetCallback(settings_page(tiles.back().get(), [] {

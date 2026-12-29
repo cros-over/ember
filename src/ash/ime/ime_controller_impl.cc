@@ -10,8 +10,10 @@
 #include "ash/ime/ime_mode_indicator_view.h"
 #include "ash/ime/ime_switch_type.h"
 #include "ash/ime/mode_indicator_observer.h"
+#include "ash/login/ember_greeter.h"
 #include "ash/shell.h"
 #include "ash/system/tray/system_tray_notifier.h"
+#include "base/command_line.h"
 #include "base/functional/callback_helpers.h"
 #include "ui/base/accelerators/accelerator.h"
 #include "ui/base/ime/ash/extension_ime_util.h"
@@ -37,7 +39,16 @@ const char* kAccessibilityCommonIMEId =
 }  // namespace
 
 ImeControllerImpl::ImeControllerImpl()
-    : mode_indicator_observer_(std::make_unique<ModeIndicatorObserver>()) {}
+    : ember_(
+          base::CommandLine::ForCurrentProcess()->HasSwitch("ember-controls") ||
+          EmberGreeter::Get()),
+      mode_indicator_observer_(std::make_unique<ModeIndicatorObserver>()) {
+  if (ember_) {
+    keyboard_layout_name_ =
+        base::CommandLine::ForCurrentProcess()->GetSwitchValueASCII(
+            "ember-keyboard");
+  }
+}
 
 ImeControllerImpl::~ImeControllerImpl() {
   SetClient(nullptr);
@@ -176,6 +187,12 @@ void ImeControllerImpl::UpdateCapsLockState(bool caps_enabled) {
 
 void ImeControllerImpl::OnKeyboardLayoutNameChanged(
     const std::string& layout_name) {
+  if (!ember_) {
+    SetKeyboardLayoutName(layout_name);
+  }
+}
+
+void ImeControllerImpl::SetKeyboardLayoutName(const std::string& layout_name) {
   keyboard_layout_name_ = layout_name;
 
   for (ImeController::Observer& observer : observers_) {

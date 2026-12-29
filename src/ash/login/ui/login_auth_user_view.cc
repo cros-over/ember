@@ -11,6 +11,7 @@
 #include <utility>
 
 #include "ash/constants/ash_features.h"
+#include "ash/login/ember_greeter.h"
 #include "ash/login/login_screen_controller.h"
 #include "ash/login/resources/grit/login_resources.h"
 #include "ash/login/ui/arrow_button_view.h"
@@ -541,11 +542,13 @@ LoginAuthUserView::LoginAuthUserView(const LoginUserInfo& user,
 
   // Build child views.
   auto user_view = std::make_unique<LoginUserView>(
-      LoginDisplayStyle::kLarge, true /*show_dropdown*/,
+      LoginDisplayStyle::kLarge, !EmberGreeter::Get() /*show_dropdown*/,
       base::BindRepeating(&LoginAuthUserView::OnUserViewTap,
                           base::Unretained(this)),
-      base::BindRepeating(&LoginAuthUserView::OnAccountRemovalRequested,
-                          base::Unretained(this)));
+      EmberGreeter::Get()
+          ? base::RepeatingClosure()
+          : base::BindRepeating(&LoginAuthUserView::OnAccountRemovalRequested,
+                                base::Unretained(this)));
   user_view_ = user_view.get();
 
   auto password_view = std::make_unique<LoginPasswordView>();

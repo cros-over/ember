@@ -1,5 +1,5 @@
 # Ember Desktop Environment
-Ember is a port of the ChromeOS desktop (Ash) to Linux. It is primarily developed for use with [CrOS-Over Linux](https://github.com/cros-over) but it is easy to get running on other distributions as well.
+Ember is a port of the ChromeOS desktop (Ash) to Linux. It is primarily developed for use with [CrOS-Over Linux](https://www.crosover.org) but it is easy to get running on other distributions as well.
 
 ## What's changed?
 - Linux handles sign-in with your local account and Google accounts are not required.
@@ -8,7 +8,7 @@ Ember is a port of the ChromeOS desktop (Ash) to Linux. It is primarily develope
 - Ember uses Chromium to run Ash and the original ChromeOS Terminal and Settings apps. You can still use your own browser for the web.
 
 ## Downloads
-Ember comes with batteries included for Debian, RHEL, and Arch distros (which includes Ubuntu, Fedora, Manjaro, and all of your most popular distros). You can pick up a pre-built copy from the [releases](https://github.com/)
+Ember comes with batteries included for Debian, RHEL, and Arch distros (which includes Ubuntu, Fedora, Manjaro, and all of your most popular distros). You can pick up a pre-built copy from the [releases](https://github.com/cros-over/ember/releases/latest) page.
 
 ## Compile
 Install dependencies (Debian host):
@@ -19,8 +19,8 @@ sudo apt install -y \
     python3 python3-venv build-essential pkg-config \
     util-linux procps lsb-release python3-gi python3-pil \
     gir1.2-gtk-3.0 gir1.2-vte-2.91 dbus-daemon x11-utils xbindkeys \
-    xdotool xauth xvfb xserver-xephyr wayland-utils galculator fontconfig bindfs xdg-user-dirs \
-    i3lock xss-lock pulseaudio-utils pavucontrol network-manager brightnessctl
+    x11-xserver-utils xinput xkb-data xdotool xauth xvfb xserver-xephyr wayland-utils galculator fontconfig bindfs xdg-user-dirs \
+    i3lock xss-lock pulseaudio-utils network-manager brightnessctl
 ```
 
 From the repository root, run:

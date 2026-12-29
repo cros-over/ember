@@ -26,6 +26,14 @@ case "$name $*" in
     'pactl get-sink-volume'*) echo "Volume: $(get volume 35%)" ;;
     'pactl get-sink-mute'*) echo "Mute: $(get muted no)" ;;
     'pactl get-default-source') echo alsa_input.mock ;;
+    'pactl get-default-sink') get sink speakers ;;
+    'pactl list sinks')
+        for sink in speakers headset; do
+            printf 'Sink #1\n\tName: %s\n\tDescription: Mock %s\n\tMute: %s\n\tVolume: mono: 1 / %s\n' \
+                $sink $sink "$(get muted no)" "$(get volume 35%)"
+        done ;;
+    'pactl list sources') printf 'Source #1\n\tName: alsa_input.mock\n\tDescription: Mock microphone\n\tMute: no\n\tVolume: mono: 1 / 80%%\n' ;;
+    'pactl set-default-sink'*) echo "$2" >"$EMBER_MOCK/sink" ;;
     'pactl get-source-mute'*) echo "Mute: $(get mic no)" ;;
     'pactl set-sink-volume'*) echo "$3" >"$EMBER_MOCK/volume" ;;
     'pactl set-sink-mute'*toggle) flip muted no yes ;;
@@ -129,6 +137,15 @@ sleep 1
 shot profile
 [[ $n -lt 50 ]] || { echo "Profile was not saved" >&2; cat "$XDG_CONFIG_HOME/ember/accounts/$UID.json"; exit 1; }
 echo 'PASS: profile name and picture saved from Settings'
+click 276 378
+sleep 4
+shot device
+click 1050 212
+sleep 1
+xdotool key Down Return
+expect 'pactl set-default-sink headset'
+click 1165 537
+expect 'pactl set-source-mute @DEFAULT_SOURCE@ 1'
 xdotool key ctrl+w
 sleep 1
 click 1320 744

@@ -197,10 +197,15 @@
       restamp>
     <page-displayer section="[[SectionEnum_.kDevice]]"
         aria-label="$i18n{devicePageTitle}">
-      <settings-device-page prefs="{{prefs}}"
-          languages="[[languages_]]"
-          language-helper="[[languageHelper_]]">
-      </settings-device-page>
+      <template is="dom-if" if="[[showEmberDevice_]]" restamp>
+        <ember-device-page></ember-device-page>
+      </template>
+      <template is="dom-if" if="[[!showEmberDevice_]]" restamp>
+        <settings-device-page prefs="{{prefs}}"
+            languages="[[languages_]]"
+            language-helper="[[languageHelper_]]">
+        </settings-device-page>
+      </template>
     </page-displayer>
   </template>
   <template is="dom-if"

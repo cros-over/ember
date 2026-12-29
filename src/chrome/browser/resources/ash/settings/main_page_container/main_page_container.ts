@@ -12,6 +12,7 @@
  */
 // clang-format off
 import '../device_page/device_page.js';
+import '../device_page/ember_device_page.js';
 import '../internet_page/ember_network_page.js';
 import '../internet_page/internet_page.js';
 import '../kerberos_page/kerberos_page.js';
@@ -85,6 +86,11 @@ export class MainPageContainerElement extends MainPageContainerElementBase {
         value: () => isEmberProfile(),
       },
 
+      showEmberDevice_: {
+        type: Boolean,
+        value: () => isEmberProfile(),
+      },
+
       androidAppsInfo: Object,
 
       /**
@@ -145,6 +151,7 @@ export class MainPageContainerElement extends MainPageContainerElementBase {
   declare private languageHelper_: LanguageHelper|undefined;
 
   declare private isEmber_: boolean;
+  declare private showEmberDevice_: boolean;
   declare private isShowingSubpage_: boolean;
   declare private showSecondaryUserBanner_: boolean;
   declare private showUpdateRequiredEolBanner_: boolean;
@@ -167,6 +174,10 @@ export class MainPageContainerElement extends MainPageContainerElementBase {
   }
 
   override currentRouteChanged(newRoute: Route, oldRoute?: Route): void {
+    // The stock device page also hosts the input method and spell check pages.
+    this.showEmberDevice_ =
+        this.isEmber_ && !newRoute.path.startsWith('/osLanguages/');
+
     if (oldRoute?.isSubpage()) {
       // If the new route isn't the same expanded section, reset
       // isShowingSubpage_ for the next transition.

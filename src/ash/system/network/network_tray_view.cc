@@ -6,6 +6,7 @@
 
 #include <utility>
 
+#include "ash/login/ember_greeter.h"
 #include "ash/public/cpp/network_icon_image_source.h"
 #include "ash/resources/vector_icons/vector_icons.h"
 #include "ash/session/session_controller_impl.h"
@@ -148,6 +149,10 @@ gfx::ImageSkia NetworkTrayView::GetLinuxImage() {
 }
 
 void NetworkTrayView::UpdateNetworkStateHandlerIcon() {
+  if (EmberGreeter::Get()) {
+    SetVisible(false);
+    return;
+  }
   if (!EmberDirectory().empty()) {
     const gfx::ImageSkia image = GetLinuxImage();
     UpdateIcon(!image.isNull(), image);

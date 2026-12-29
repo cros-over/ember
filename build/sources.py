@@ -16,6 +16,16 @@ HEADER = "chrome/browser/ash/remote_apps/ember_launch.h"
 TERMINAL = "chrome/browser/ash/system_web_apps/apps/terminal_source.cc"
 POWER = "chromeos/dbus/power/fake_power_manager_client.cc"
 SETTINGS = (
+    "chrome/browser/resources/ash/settings/device_page/ember_device_page.html",
+    "chrome/browser/resources/ash/settings/device_page/ember_device_page.ts",
+    "chrome/browser/ui/webui/ash/settings/pages/device/BUILD.gn",
+    "chrome/browser/ui/webui/ash/settings/pages/device/device_section.cc",
+    "chrome/browser/ui/webui/ash/settings/pages/device/ember_devices_handler.cc",
+    "chrome/browser/ui/webui/ash/settings/pages/device/ember_devices_handler.h",
+    "chrome/browser/ui/webui/ash/settings/pages/device/inputs_section.cc",
+    "chrome/browser/resources/ash/settings/os_languages_page/input_page.html",
+    "chrome/browser/resources/ash/settings/os_languages_page/input_page.ts",
+    "chrome/browser/ui/webui/ash/settings/pages/printing/printing_section.cc",
     "chrome/browser/resources/ash/settings/common/ember_connections.ts",
     "chrome/browser/resources/ash/settings/internet_page/ember_network_page.html",
     "chrome/browser/resources/ash/settings/internet_page/ember_network_page.ts",
@@ -44,6 +54,7 @@ SETTINGS = (
     "chrome/browser/resources/ash/settings/os_about_page/os_about_page.ts",
 )
 FILES = (
+    "chrome/browser/ash/login/session/chrome_session_manager.cc",
     "chrome/browser/ash/system_web_apps/system_web_app_manager.cc",
     "ui/file_manager/file_manager/common/js/file_type.ts",
     "ui/file_manager/file_manager/foreground/css/file_types.css",
@@ -55,6 +66,9 @@ FILES = (
     "chrome/browser/ash/file_manager/volume.h",
     "chrome/browser/ash/file_manager/file_manager_string_util.cc",
     "chromeos/ash/components/file_manager/path_util.cc",
+    "ui/events/x/x11_event_translation.cc",
+    "ui/ozone/platform/x11/x11_keyboard_layout_engine.cc",
+    "ui/ozone/platform/x11/x11_keyboard_layout_engine.h",
     "ui/file_manager/file_manager/state/ducks/navigation.ts",
     "ui/file_manager/file_manager/state/ducks/volumes.ts",
     "ui/file_manager/file_manager/state/ducks/all_entries.ts",

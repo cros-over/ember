@@ -9,6 +9,7 @@
 #include "ash/constants/ash_features.h"
 #include "ash/constants/tray_background_view_catalog.h"
 #include "ash/focus/focus_cycler.h"
+#include "ash/login/ember_greeter.h"
 #include "ash/session/session_controller_impl.h"
 #include "ash/shelf/shelf.h"
 #include "ash/shell.h"
@@ -454,6 +455,11 @@ void UnifiedSystemTray::UpdateLayout() {
 void UnifiedSystemTray::ShowBubbleInternal() {
   // Never show System Tray bubble in kiosk app mode.
   if (Shell::Get()->session_controller()->IsRunningInAppMode()) {
+    return;
+  }
+
+  // Quick Settings would control simulated hardware on the login screen.
+  if (EmberGreeter::Get()) {
     return;
   }
 

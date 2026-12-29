@@ -19,8 +19,6 @@ if [[ -n ${EMBER_SHELL:-} ]]; then
     export EMBER_NATIVE_APPS=1
 fi
 profile=${XDG_CONFIG_HOME:-$HOME/.config}/ember/ash-local
-size=$(LC_ALL=C xdpyinfo | awk '/dimensions:/ {print $2; exit}')
-[[ $size =~ ^[0-9]+x[0-9]+$ ]] || exit 1
 runtime=$(mktemp -d "$XDG_RUNTIME_DIR/ember.XXXXXXXX")
 socket=${runtime##*/}/wayland-0
 unset WAYLAND_DISPLAY WAYLAND_SOCKET
@@ -45,7 +43,7 @@ cleanup() {
         python3 "$lib/ember_files.py" cleanup "$runtime/files"
     fi
     if [[ -d $runtime/apps ]]; then
-        rm -f "$runtime/apps"/{launch,names,names.tmp,*.rgba,control,status,status.tmp,connect,connections,connections.tmp}
+        rm -f "$runtime/apps"/{launch,names,names.tmp,*.rgba,control,status,status.tmp,connect,connections,connections.tmp,device,devices,devices.tmp}
         rmdir "$runtime/apps"
     fi
     if [[ -d $runtime/browser ]]; then
@@ -96,6 +94,8 @@ if [[ ${EMBER_NATIVE_APPS:-0} == 1 ]]; then
     [[ -s $runtime/apps/names ]] || { echo "App catalog timed out" >&2; exit 1; }
     launcher+=("--ember-apps=$runtime/apps")
     if [[ -z ${EMBER_SHELL:-} && ${EMBER_SNAPSHOT_APPS:-0} != 1 ]]; then
+        mapfile -t devices < <(python3 "$lib/ember_devices.py" restore)
+        launcher+=("${devices[@]}")
         helper=$lib/ember_controls.py
         python3 "$helper" "$runtime/apps" "$$" &
         controls=$!
@@ -108,6 +108,8 @@ if [[ ${EMBER_NATIVE_APPS:-0} == 1 ]]; then
         launcher+=("--ember-controls=$runtime/apps")
     fi
 fi
+size=$(LC_ALL=C xdpyinfo | awk '/dimensions:/ {print $2; exit}')
+[[ $size =~ ^[0-9]+x[0-9]+$ ]] || exit 1
 if [[ -n ${EMBER_SHELL:-} ]]; then
     launcher+=(--ember-wallpaper="$wallpaper")
 else

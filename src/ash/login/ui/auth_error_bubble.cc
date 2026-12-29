@@ -8,6 +8,7 @@
 #include <string>
 
 #include "ash/ime/ime_controller_impl.h"
+#include "ash/login/ember_greeter.h"
 #include "ash/login/ui/login_base_bubble_view.h"
 #include "ash/login/ui/non_accessible_view.h"
 #include "ash/session/session_controller_impl.h"
@@ -101,8 +102,15 @@ void AuthErrorBubble::ShowAuthError(base::WeakPtr<views::View> anchor_view,
                                     int unlock_attempt,
                                     bool authenticated_by_pin,
                                     bool is_login_screen) {
+  auto* greeter = EmberGreeter::Get();
+  if (greeter) {
+    unlock_attempt = 1;
+  }
+
   std::u16string error_text;
-  if (authenticated_by_pin) {
+  if (greeter && !greeter->message().empty()) {
+    error_text = greeter->message();
+  } else if (authenticated_by_pin) {
     error_text += l10n_util::GetStringUTF16(
         unlock_attempt > 1 ? IDS_ASH_LOGIN_ERROR_AUTHENTICATING_PIN_2ND_TIME
                            : IDS_ASH_LOGIN_ERROR_AUTHENTICATING_PIN);
@@ -123,7 +131,7 @@ void AuthErrorBubble::ShowAuthError(base::WeakPtr<views::View> anchor_view,
   int bold_length = 0;
   // Display a hint to switch keyboards if there are other active input
   // methods in clamshell mode.
-  if (ime_controller->GetVisibleImes().size() > 1 &&
+  if (!greeter && ime_controller->GetVisibleImes().size() > 1 &&
       !display::Screen::Get()->InTabletMode()) {
     error_text += u" ";
     bold_start = error_text.length();
@@ -165,10 +173,11 @@ void AuthErrorBubble::ShowAuthError(base::WeakPtr<views::View> anchor_view,
       views::BoxLayout::CrossAxisAlignment::kStart);
   label_ = container->AddChildView(std::move(label));
   learn_more_button_ = container->AddChildView(std::move(learn_more_button));
+  learn_more_button_->SetVisible(!greeter);
 
   // The recover user flow is only accessible from the login screen but
   // not from the lock screen.
-  if (is_login_screen &&
+  if (is_login_screen && !greeter &&
       Shell::Get()->session_controller()->GetSessionState() !=
           session_manager::SessionState::LOGIN_SECONDARY) {
     auto recover_user_button = std::make_unique<PillButton>(

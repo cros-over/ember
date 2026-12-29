@@ -12,7 +12,7 @@ echo "$digest  $stage/ash.zip" | sha256sum -c -
 python3 -I src/ember_account.py "$(dirname "$archive")/avatars" "$stage/avatars"
 install -d "$prefix/usr/local/lib/ember/avatars"
 install -m644 "$stage"/avatars/*.png "$prefix/usr/local/lib/ember/avatars/"
-install -m644 src/avatars.txt src/ember_account.py src/ember_linux.py src/ember_apps.py src/ember_files.py src/ember_controls.py src/ember_connections.py "$prefix/usr/local/lib/ember/"
+install -m644 src/avatars.txt src/ember_account.py src/ember_linux.py src/ember_apps.py src/ember_files.py src/ember_controls.py src/ember_connections.py src/ember_devices.py "$prefix/usr/local/lib/ember/"
 install -d "$prefix/usr/local/lib/ember/assets/fonts"
 install -m644 src/assets/{coast.png,terminal.png,settings.png,fonts.conf} "$prefix/usr/local/lib/ember/assets/"
 install -m644 src/assets/fonts/* "$prefix/usr/local/lib/ember/assets/fonts/"

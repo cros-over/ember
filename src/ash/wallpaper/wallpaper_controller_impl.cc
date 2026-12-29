@@ -1525,6 +1525,15 @@ void WallpaperControllerImpl::OnSessionStateChanged(
   }
 }
 
+void WallpaperControllerImpl::OnDisplayMetricsChanged(
+    const display::Display& display,
+    uint32_t changed_metrics) {
+  // Resizing the host window does not send OnDidApplyDisplayChanges().
+  if (changed_metrics & DISPLAY_METRIC_BOUNDS) {
+    OnDidApplyDisplayChanges();
+  }
+}
+
 void WallpaperControllerImpl::OnDisplayTabletStateChanged(
     display::TabletState state) {
   if (display::IsTabletStateChanging(state)) {

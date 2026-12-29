@@ -24,6 +24,12 @@
 #include "ash/system/geolocation/geolocation_controller.h"
 #include "ash/system/model/system_tray_model.h"
 #include "ash/system/night_light/night_light_metrics_recorder.h"
+#include "ash/system/unified/ember_controls.h"
+#include "base/command_line.h"
+#include "base/json/json_writer.h"
+#include "base/strings/string_number_conversions.h"
+#include "base/strings/string_split.h"
+#include "base/values.h"
 #include "base/functional/bind.h"
 #include "base/i18n/time_formatting.h"
 #include "base/logging.h"
@@ -652,7 +658,20 @@ void NightLightControllerImpl::ReapplyColorTemperatures() {
   ApplyTemperatureToAllDisplays(target_temperature);
 }
 
+void NightLightControllerImpl::SaveEmberState() {
+  if (EmberDirectory().empty() || !active_user_pref_service()) {
+    return;
+  }
+  const auto command = base::WriteJson(
+      base::DictValue()
+          .Set("action", "night")
+          .Set("on", IsNightLightEnabled())
+          .Set("warmth", static_cast<double>(GetColorTemperature())));
+  EmberSendTo("device", *command);
+}
+
 void NightLightControllerImpl::NotifyStatusChanged() {
+  SaveEmberState();
   for (auto& observer : observers_) {
     observer.OnNightLightEnabledChanged(IsNightLightEnabled());
   }
@@ -670,6 +689,7 @@ void NightLightControllerImpl::OnAmbientColorEnabledPrefChanged() {
 void NightLightControllerImpl::OnColorTemperaturePrefChanged() {
   DCHECK(active_user_pref_service());
   RefreshDisplaysTemperature(GetColorTemperature());
+  SaveEmberState();
 }
 
 void NightLightControllerImpl::RefreshFeatureState(RefreshReason reason) {
@@ -702,6 +722,17 @@ const char* NightLightControllerImpl::GetFeatureName() const {
 
 void NightLightControllerImpl::InitFeatureForNewActiveUser() {
   last_observed_enabled_state_.reset();
+  const auto saved = base::SplitString(
+      base::CommandLine::ForCurrentProcess()->GetSwitchValueASCII(
+          "ember-night-light"),
+      ",", base::TRIM_WHITESPACE, base::SPLIT_WANT_NONEMPTY);
+  double warmth = 0;
+  if (saved.size() == 2 && base::StringToDouble(saved[1], &warmth)) {
+    active_user_pref_service()->SetDouble(prefs::kNightLightTemperature,
+                                          warmth);
+    active_user_pref_service()->SetBoolean(prefs::kNightLightEnabled,
+                                           saved[0] == "1");
+  }
   if (GetAmbientColorEnabled()) {
     UpdateAmbientRgbScalingFactors();
   }

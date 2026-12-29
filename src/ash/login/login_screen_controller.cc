@@ -9,6 +9,7 @@
 #include "ash/constants/ash_pref_names.h"
 #include "ash/constants/notifier_catalogs.h"
 #include "ash/focus/focus_cycler.h"
+#include "ash/login/ember_greeter.h"
 #include "ash/login/security_token_request_controller.h"
 #include "ash/login/ui/lock_screen.h"
 #include "ash/login/ui/login_data_dispatcher.h"
@@ -113,6 +114,16 @@ void LoginScreenController::AuthenticateUserWithPasswordOrPin(
   LOG_IF(FATAL, IsAuthenticating())
       << "Duplicate authentication attempt; current authentication stage is "
       << static_cast<int>(authentication_stage_);
+
+  if (auto* greeter = EmberGreeter::Get()) {
+    SetAuthenticationStage(AuthenticationStage::kDoAuthenticate);
+    greeter->Authenticate(
+        account_id.GetUserEmail(), password,
+        base::BindOnce(&LoginScreenController::OnAuthenticateComplete,
+                       weak_factory_.GetWeakPtr(), std::move(callback),
+                       /*success=*/false));
+    return;
+  }
 
   if (!client_) {
     std::move(callback).Run(std::nullopt);
@@ -296,6 +307,10 @@ void LoginScreenController::RequestPublicSessionKeyboardLayouts(
 }
 
 void LoginScreenController::SetClient(LoginScreenClient* client) {
+  // Everything the client offers leads to ChromeOS's simulated sign-in.
+  if (EmberGreeter::Get()) {
+    return;
+  }
   client_ = client;
 }
 
@@ -489,10 +504,16 @@ void LoginScreenController::HandleAccelerator(
 
 void LoginScreenController::ShowAccountAccessHelpApp(
     gfx::NativeWindow parent_window) {
+  if (!client_) {
+    return;
+  }
   client_->ShowAccountAccessHelpApp(parent_window);
 }
 
 void LoginScreenController::ShowParentAccessHelpApp() {
+  if (!client_) {
+    return;
+  }
   client_->ShowParentAccessHelpApp();
 }
 
@@ -558,6 +579,9 @@ void LoginScreenController::OnLockScreenDestroyed() {
 }
 
 void LoginScreenController::NotifyLoginScreenShown() {
+  if (auto* greeter = EmberGreeter::Get()) {
+    greeter->NotifyReady();
+  }
   if (!client_) {
     return;
   }

@@ -20,25 +20,27 @@ CHROMIUM = re.compile(
 
 DEBIAN = {
     "Depends": "python3 python3-gi gir1.2-gtk-3.0 gir1.2-vte-2.91 dbus-daemon x11-utils "
-               "x11-xserver-utils xbindkeys xdotool fontconfig procps bindfs fuse3 "
+               "x11-xserver-utils xinput xkb-data xbindkeys xdotool fontconfig procps bindfs fuse3 "
                "xdg-user-dirs i3lock",
-    "Recommends": "xserver-xorg lightdm network-manager pulseaudio-utils pavucontrol "
+    "Recommends": "xserver-xorg lightdm gir1.2-lightdm-1 network-manager pulseaudio-utils "
                   "bluez brightnessctl xss-lock",
 }
 FEDORA = {
     "Requires": "python3 python3-gobject gtk3 vte291 /usr/bin/dbus-run-session /usr/bin/xdpyinfo "
-                "/usr/bin/xwininfo /usr/bin/xset xbindkeys xdotool fontconfig procps-ng bindfs "
+                "/usr/bin/xwininfo /usr/bin/xset /usr/bin/xrandr /usr/bin/xinput "
+                "/usr/bin/setxkbmap xkeyboard-config xbindkeys xdotool fontconfig procps-ng bindfs "
                 "fuse3 xdg-user-dirs i3lock",
-    "Recommends": "xorg-x11-server-Xorg lightdm NetworkManager NetworkManager-tui "
-                  "pulseaudio-utils pavucontrol bluez brightnessctl xss-lock",
+    "Recommends": "xorg-x11-server-Xorg lightdm lightdm-gobject NetworkManager NetworkManager-tui "
+                  "pulseaudio-utils bluez brightnessctl xss-lock",
 }
 ARCH = {
     "depend": "python python-gobject gtk3 vte3 dbus xorg-xdpyinfo xorg-xwininfo xorg-xset "
+              "xorg-xrandr xorg-xinput xorg-setxkbmap xkeyboard-config "
               "xbindkeys xdotool fontconfig procps-ng xdg-user-dirs i3lock nss nspr alsa-lib "
               "expat libcap libx11 libxcomposite libxdamage libxext libxfixes libxkbcommon "
               "libxrandr libxtst systemd-libs gcc-libs",
     "optdepend": "bindfs:_Home_and_Root_in_Files xorg-server lightdm networkmanager libpulse "
-                 "pavucontrol bluez bluez-utils brightnessctl xss-lock",
+                 "bluez bluez-utils brightnessctl xss-lock",
 }
 
 
@@ -81,7 +83,8 @@ def stage(out, target):
     lib = target / "usr/lib/ember"
     chromium(out, lib / "chromium")
     source = REPO / "src"
-    for name in ("ember_account", "ember_apps", "ember_connections", "ember_controls", "ember_files", "ember_linux"):
+    for name in ("ember_account", "ember_apps", "ember_connections", "ember_controls", "ember_devices",
+                 "ember_files", "ember_greeter", "ember_linux"):
         install(source / f"{name}.py", lib / f"{name}.py")
     install(source / "avatars.txt", lib / "avatars.txt")
     for path in (source / "assets").rglob("*"):
@@ -93,11 +96,12 @@ def stage(out, target):
     cache = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache")
     run(sys.executable, "-I", str(source / "ember_account.py"), str(cache / "ember/avatars"),
         str(lib / "avatars"))
-    for name in ("ember-session", "ember-terminal", "ember-login-shell"):
+    for name in ("ember-session", "ember-greeter", "ember-terminal", "ember-login-shell"):
         install(source / name, target / "usr/bin" / name, 0o755)
-    desktop = target / "usr/share/xsessions/ember.desktop"
-    desktop.parent.mkdir(parents=True)
-    desktop.write_text((source / "ember.desktop").read_text().replace("/usr/local/bin", "/usr/bin"))
+    for name in ("xsessions/ember.desktop", "xgreeters/ember-greeter.desktop"):
+        desktop = target / "usr/share" / name
+        desktop.parent.mkdir(parents=True)
+        desktop.write_text((source / desktop.name).read_text().replace("/usr/local/bin", "/usr/bin"))
     for name in ("LICENSE.txt", "src/LICENSE.chromium", "src/terminal/LICENSE"):
         rename = "LICENSE.libapps" if "terminal" in name else Path(name).name
         install(REPO / name, target / "usr/share/doc/ember" / rename)
@@ -156,6 +160,7 @@ def rpm(target, dist, version, libs):
         "%description", f"{SUMMARY}.", "%install", "mkdir -p %{buildroot}",
         f"cp -al {target}/usr %{{buildroot}}/", "%files", "%defattr(-,root,root,-)",
         "/usr/bin/ember-*", "/usr/lib/ember", "/usr/share/xsessions/ember.desktop",
+        "/usr/share/xgreeters/ember-greeter.desktop",
         "/usr/share/doc/ember",
     ]
     spec.write_text("\n".join(lines) + "\n")

@@ -69,6 +69,7 @@ build_webui("build") {
     "date_time_page/timezone_selector.ts",
     "date_time_page/timezone_subpage.ts",
     "device_page/audio.ts",
+    "device_page/ember_device_page.ts",
     "device_page/customize_button_dropdown_item.ts",
     "device_page/customize_button_row.ts",
     "device_page/customize_button_select.ts",

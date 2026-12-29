@@ -5,6 +5,7 @@
 #include "ash/system/unified/ime_mode_view.h"
 
 #include "ash/ime/ime_controller_impl.h"
+#include "ash/login/ember_greeter.h"
 #include "ash/session/session_controller_impl.h"
 #include "ash/shell.h"
 #include "ash/strings/grit/ash_strings.h"
@@ -73,6 +74,11 @@ void ImeModeView::UpdateLabelOrImageViewColor(bool active) {
 }
 
 void ImeModeView::Update() {
+  if (EmberGreeter::Get()) {
+    SetVisible(false);
+    return;
+  }
+
   // Hide the IME mode icon when the locale is shown, because showing locale and
   // IME together is confusing.
   if (Shell::Get()

@@ -20,10 +20,8 @@
 #include "ui/base/metadata/metadata_impl_macros.h"
 #include "ui/base/mojom/menu_source_type.mojom-forward.h"
 #include "ui/compositor/layer_solid_color.h"
-#include "ui/display/display.h"
 #include "ui/display/manager/display_manager.h"
 #include "ui/display/manager/managed_display_info.h"
-#include "ui/display/screen.h"
 #include "ui/gfx/canvas.h"
 #include "ui/gfx/geometry/size_conversions.h"
 #include "ui/gfx/geometry/transform.h"
@@ -84,11 +82,9 @@ class WallpaperWidgetDelegate : public views::WidgetDelegateView {
     // Keep |this| at the bottom since there may be other windows on top of the
     // wallpaper view such as an overview mode shield.
     window->parent()->StackChildAtBottom(window);
-    display::Display display =
-        display::Screen::Get()->GetDisplayNearestWindow(window);
 
     for (views::View* child : children()) {
-      child->SetBounds(0, 0, display.size().width(), display.size().height());
+      child->SetBoundsRect(GetLocalBounds());
       gfx::Transform transform;
       // Apply RTL transform explicitly becacuse Views layer code
       // doesn't handle RTL. crbug.com/458753.

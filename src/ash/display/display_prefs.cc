@@ -979,7 +979,10 @@ void DisplayPrefs::MaybeStoreDisplayPrefs() {
 
 void DisplayPrefs::LoadDisplayPreferences() {
   LoadDisplayLayouts(local_state_);
-  LoadDisplayProperties(local_state_);
+  // The Ember session sets up the display and passes its own zoom.
+  if (!base::CommandLine::ForCurrentProcess()->HasSwitch("ember-controls")) {
+    LoadDisplayProperties(local_state_);
+  }
   LoadExternalDisplayMirrorInfo(local_state_);
   LoadDisplayMixedMirrorModeParams(local_state_);
   LoadDisplayRotationState(local_state_);

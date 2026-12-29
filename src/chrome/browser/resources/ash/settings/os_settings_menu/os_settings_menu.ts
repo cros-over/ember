@@ -762,6 +762,9 @@ export class OsSettingsMenuElement extends OsSettingsMenuElementBase {
    * - "display"
    */
   private computeDeviceMenuItemDescription_(): string {
+    if (isEmberProfile()) {
+      return 'Sound, display, keyboard';
+    }
     const wordOptions: string[] = [];
 
     if (this.hasKeyboard_) {

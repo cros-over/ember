@@ -252,6 +252,7 @@
 #include "base/functional/callback_helpers.h"
 #include "base/memory/ptr_util.h"
 #include "base/notreached.h"
+#include "base/strings/string_number_conversions.h"
 #include "base/system/sys_info.h"
 #include "base/trace_event/trace_event.h"
 #include "chromeos/ash/components/audio/system_sounds_delegate.h"
@@ -1945,6 +1946,16 @@ void Shell::InitializeDisplayManager() {
   display_prefs_ = std::make_unique<DisplayPrefs>(local_state_);
 
   bool display_initialized = display_manager_->InitFromCommandLine();
+
+  double ember_zoom;
+  if (display_initialized &&
+      base::StringToDouble(
+          base::CommandLine::ForCurrentProcess()->GetSwitchValueASCII(
+              "ember-zoom"),
+          &ember_zoom)) {
+    display_manager_->UpdateZoomFactor(
+        display_manager_->GetPrimaryDisplayCandidate().id(), ember_zoom);
+  }
 
   if (!display_initialized) {
     if (base::SysInfo::IsRunningOnChromeOS()) {
