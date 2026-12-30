@@ -1,3 +1,4 @@
+import json
 import os
 import socket
 import subprocess
@@ -6,9 +7,7 @@ from pathlib import Path
 
 import gi
 
-gi.require_version("Gtk", "3.0")
-gi.require_version("GdkPixbuf", "2.0")
-from gi.repository import GdkPixbuf, Gio, GLib, Gtk
+from gi.repository import Gio, GLib
 
 
 def applications():
@@ -29,10 +28,14 @@ def launch(target):
     if target == "Terminal":
         subprocess.Popen([sys.executable, str(Path(os.environ["EMBER_BIN"]) / "ember-terminal")])
     else:
-        target.launch([], None)
+        Gio.DesktopAppInfo.new_from_filename(target).launch([], None)
 
 
 def write_catalog(directory, entries):
+    gi.require_version("Gtk", "3.0")
+    gi.require_version("GdkPixbuf", "2.0")
+    from gi.repository import GdkPixbuf, Gtk
+
     theme = Gtk.IconTheme.get_default()
     targets = {}
     names = []
@@ -42,7 +45,7 @@ def write_catalog(directory, entries):
             continue
         key = str(len(names))
         names.append(name)
-        targets[key.encode()] = target
+        targets[key] = target if isinstance(target, str) else target.get_filename()
         if icon and theme:
             try:
                 info = theme.lookup_by_gicon(icon, 64, Gtk.IconLookupFlags.FORCE_SIZE)
@@ -55,6 +58,7 @@ def write_catalog(directory, entries):
                 pass
         if len(names) == 512:
             break
+    (directory / "targets").write_text(json.dumps(targets))
     (directory / "names.tmp").write_text("\n".join(names), encoding="utf-8")
     (directory / "names.tmp").replace(directory / "names")
     return targets
@@ -63,7 +67,10 @@ def write_catalog(directory, entries):
 def serve(directory):
     with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as channel:
         channel.bind(str(directory / "launch"))
-        targets = write_catalog(directory, applications())
+        subprocess.run([sys.executable, __file__, "--catalog", str(directory)], check=True)
+        catalog = directory / "targets"
+        targets = {key.encode(): target for key, target in json.loads(catalog.read_text()).items()}
+        catalog.unlink()
         os.environ.update(GDK_BACKEND="wayland", QT_QPA_PLATFORM="wayland",
                           WAYLAND_DISPLAY=str(directory.parent / "wayland-0"))
         while True:
@@ -72,9 +79,12 @@ def serve(directory):
                 continue
             try:
                 launch(targets[key])
-            except (GLib.Error, OSError) as error:
+            except (GLib.Error, OSError, TypeError) as error:
                 print(f"Ember launch failed: {error}", file=sys.stderr)
 
 
 if __name__ == "__main__":
-    serve(Path(sys.argv[1]))
+    if sys.argv[1] == "--catalog":
+        write_catalog(Path(sys.argv[2]), applications())
+    else:
+        serve(Path(sys.argv[1]))

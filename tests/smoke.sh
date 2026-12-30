@@ -16,6 +16,7 @@ mkdir -p "$XDG_DATA_HOME/applications"
 cat >"$tmp/probe" <<'EOF'
 #!/bin/sh
 test -S "$WAYLAND_DISPLAY" && test "$GDK_BACKEND" = wayland || exit 1
+grep -q 'NoNewPrivs:.*0' /proc/self/status || exit 1
 printf '%s' "$WAYLAND_DISPLAY" >"$EMBER_TEST_LAUNCH"
 EOF
 chmod 700 "$tmp/probe"
@@ -118,7 +119,7 @@ else
 fi
 sleep 3
 xdotool mousemove 500 300 click 1; sleep .4
-xdotool type --delay 40 'touch "$EMBER_TEST_FILE"'
+xdotool type --delay 40 'grep -q "NoNewPrivs:.*0" /proc/self/status && touch "$EMBER_TEST_FILE"'
 xdotool key Return
 sleep 1
 test -f "$EMBER_TEST_FILE"

@@ -48,7 +48,6 @@
 #include "ui/compositor/layer_solid_color.h"
 #include "ui/display/display.h"
 #include "ui/display/screen.h"
-#include "ui/events/ash/keyboard_capability.h"
 #include "ui/events/devices/device_data_manager.h"
 #include "ui/gfx/canvas.h"
 #include "ui/gfx/geometry/rounded_corners_f.h"
@@ -261,15 +260,8 @@ class HomeButton::ButtonImageView : public views::View {
   }
 
   void UpdateIconImageModel() {
-    if (Shell::Get()->keyboard_capability()->GetMetaKeyToDisplay() ==
-        ui::mojom::MetaKey::kLauncherRefresh) {
-      image_model_ =
-          ui::ImageModel::FromVectorIcon(kCampbellHeroIcon, GetIconColorId());
-    } else {
-      image_model_ = std::nullopt;
-      image_ = gfx::ImageSkia();
-      return;
-    }
+    image_model_ =
+        ui::ImageModel::FromVectorIcon(kCampbellHeroIcon, GetIconColorId());
 
     if (image_model_ && GetColorProvider()) {
       image_ = image_model_->Rasterize(GetColorProvider());

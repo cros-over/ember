@@ -29,6 +29,15 @@ lock prevents a second pipeline from running concurrently. For incremental
 builds after a successful sync, run `bash build/build.sh`. The source preview
 uses a separate configuration directory. The installed desktop is unchanged.
 
+Run `python3 build/monitor.py` to watch a running build, or
+`python3 build/monitor.py start [--release]` to start `build.sh` and watch it. Closing
+the monitor leaves the build running.
+
+If `ccache` is installed (`sudo apt install ccache`), new output folders use it, so
+compiling the same code again is much faster. The cache is in `~/ember-build/ccache` and
+holds up to 50 GB, or `EMBER_CCACHE_SIZE`. Existing output folders keep working without
+it, because switching recompiles everything. Set `EMBER_CCACHE=1` once to switch one.
+
 ## Terminal and Settings
 
 Run `bash fetch.sh` and `bash build/snapshot.sh` to try the original system
@@ -134,6 +143,24 @@ per-monitor shelf. Printing, scanning, pen, drawing tablet and input method sett
 are hidden, because they need ChromeOS services. `tests/test_devices.py` runs the helper in
 `Xephyr` when it is installed and `DISPLAY` is set.
 
+## Text editor
+
+**Text** is Ember's own editor, a system web app at `chrome://text-editor`. The page is in
+`src/ash/webui/text_editor_ui/resources` and uses the CodeMirror copy that ships with
+Chromium. It opens text files from Files.
+
+## Wallpaper
+
+Until the user picks a wallpaper, the desktop shows Ember's coast. Set `EMBER_WALLPAPER`
+to the path of another picture to change the default.
+
+## Low-memory PCs
+
+With less than about 3.5 GB of memory, Ember runs web pages, networking and the camera
+service in fewer processes. This saves memory, but one crash can take more down with it.
+Set `EMBER_LOW_MEMORY=0` or `1` in `/etc/environment` to choose for the desktop and the
+login screen.
+
 ## Login screen
 
 `ember-greeter` shows the ChromeOS login screen as a LightDM greeter. The packages install
@@ -168,9 +195,11 @@ files in `~/ember-build/dist`. It needs `dpkg-deb`, `rpmbuild` and `zstd`. Files
 install under `/usr/lib/ember` with an **Ember** entry on the login screen.
 Pass `--out` to package another Chromium output directory.
 
-`build/args.gn` makes a component build, which links quickly but installs at
-about 880 MB. Use a separate output directory with `is_component_build = false`
-and `is_official_build = true` for a smaller release. That is a full rebuild.
+`build/args.gn` makes a component build with debug checks, which links quickly but
+installs at about 880 MB. For a release, run `bash build/build.sh --release` and then
+`python3 build/package.py --out ~/ember-build/src/out/Release`. It uses
+`build/release.gn` and a separate output directory, so the first run is a full rebuild.
+`--level 3` packages faster for a test, at the cost of larger files.
 On Arch, `bindfs` comes from the AUR. Without it, Files keeps its own folder
 instead of opening Home. `install.sh` still installs the prebuilt snapshot, which
 has none of the Linux controls.

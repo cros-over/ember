@@ -13,6 +13,10 @@ fi
 tmp=$(mktemp -d)
 export XDG_CONFIG_HOME=$tmp/config XDG_RUNTIME_DIR=$tmp EMBER_SMOKE_TEST=1 EMBER_LOGIN_SESSION=1
 export EMBER_MOCK=$tmp/mock
+# The desktop must also start when no Linux apps are installed.
+export XDG_DATA_HOME=$tmp/data XDG_DATA_DIRS=$tmp/data
+mkdir "$tmp/data"
+for name in glib-2.0 icons mime themes; do ln -s "/usr/share/$name" "$tmp/data/$name"; done
 mkdir -p "$tmp/bin" "$EMBER_MOCK" "$XDG_CONFIG_HOME/ember/accounts"
 echo '{"name": "Tester", "avatar": 85}' >"$XDG_CONFIG_HOME/ember/accounts/$UID.json"
 cat >"$tmp/bin/backend" <<'MOCK'

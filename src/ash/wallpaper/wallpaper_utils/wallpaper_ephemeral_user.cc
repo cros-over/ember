@@ -7,6 +7,7 @@
 #include "ash/public/cpp/session/session_types.h"
 #include "ash/session/session_controller_impl.h"
 #include "ash/shell.h"
+#include "base/command_line.h"
 #include "components/account_id/account_id.h"
 #include "components/user_manager/user_names.h"
 #include "components/user_manager/user_type.h"
@@ -16,8 +17,8 @@ namespace ash {
 // Returns true if the user's wallpaper is to be treated as ephemeral.
 bool IsEphemeralUser(const AccountId& account_id) {
   if (account_id == user_manager::GuestAccountId()) {
-    // Guest user should always be ephemeral.
-    return true;
+    // Ember's desktop runs as the guest user but keeps its data.
+    return !base::CommandLine::ForCurrentProcess()->HasSwitch("ember-controls");
   }
 
   if (account_id == user_manager::StubAccountId()) {

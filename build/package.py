@@ -23,7 +23,7 @@ DEBIAN = {
                "x11-xserver-utils xinput xkb-data xbindkeys xdotool fontconfig procps bindfs fuse3 "
                "xdg-user-dirs i3lock",
     "Recommends": "xserver-xorg lightdm gir1.2-lightdm-1 network-manager pulseaudio-utils "
-                  "bluez brightnessctl xss-lock",
+                  "bluez brightnessctl xss-lock mate-polkit pkexec qt6-wayland",
 }
 FEDORA = {
     "Requires": "python3 python3-gobject gtk3 vte291 /usr/bin/dbus-run-session /usr/bin/xdpyinfo "
@@ -123,7 +123,7 @@ def libraries(target):
     return found
 
 
-def deb(target, dist, version, libs):
+def deb(target, dist, version, level, libs):
     owners = output("dpkg-query", "-S", *sorted(set(libs.values())))
     linked = {line.split(":", 1)[0] for line in owners.splitlines()}
     linked = {f"{n} | {n.removesuffix('t64')}" if n.endswith("t64") else n for n in linked}
@@ -140,13 +140,13 @@ def deb(target, dist, version, libs):
     control.parent.chmod(0o755)
     path = dist / f"ember_{version}_amd64.deb"
     try:
-        run("dpkg-deb", "--root-owner-group", "-Zzstd", "-z10", "--build", str(target), str(path))
+        run("dpkg-deb", "--root-owner-group", "-Zzstd", f"-z{level}", "--build", str(target), str(path))
     finally:
         shutil.rmtree(control.parent)
     return path
 
 
-def rpm(target, dist, version, libs):
+def rpm(target, dist, version, level, libs):
     work = target.parent / "rpm"
     requires = FEDORA["Requires"].split() + [f"{n}()(64bit)" for n in sorted(libs)]
     spec = target.parent / "ember.spec"
@@ -165,12 +165,12 @@ def rpm(target, dist, version, libs):
     ]
     spec.write_text("\n".join(lines) + "\n")
     run("rpmbuild", "-bb", "--quiet", "--target", "x86_64", "--define", f"_topdir {work}",
-        "--define", "_binary_payload w10T0.zstdio", str(spec))
+        "--define", f"_binary_payload w{level}T0.zstdio", str(spec))
     built = next(work.glob("RPMS/x86_64/*.rpm"))
     return Path(shutil.move(built, dist / built.name))
 
 
-def arch(target, dist, version):
+def arch(target, dist, version, level):
     name = f"ember-{version}-1-x86_64.pkg.tar.zst"
     size = sum(p.stat().st_size for p in target.rglob("*") if p.is_file())
     info = target.parent / ".PKGINFO"
@@ -188,7 +188,7 @@ def arch(target, dist, version):
         return member
 
     with (dist / name).open("wb") as file:
-        with subprocess.Popen(["zstd", "-q", "-T0", "-10"], stdin=subprocess.PIPE, stdout=file) as zstd:
+        with subprocess.Popen(["zstd", "-q", "-T0", f"-{level}", "--long=27"], stdin=subprocess.PIPE, stdout=file) as zstd:
             with tarfile.open(fileobj=zstd.stdin, mode="w|", format=tarfile.PAX_FORMAT) as tar:
                 tar.add(info, ".PKGINFO", filter=owner)
                 tar.add(target / "usr", "usr", filter=owner)
@@ -203,6 +203,8 @@ if __name__ == "__main__":
     parser.add_argument("--version", default="0.1.0")
     parser.add_argument("--out", type=Path, default=ROOT / "src/out/Ember")
     parser.add_argument("--dist", type=Path, default=ROOT / "dist")
+    parser.add_argument("--level", type=int, choices=range(1, 20), default=19,
+                        help="zstd compression level, lower for quick test packages")
     parser.add_argument("--stage-only", action="store_true")
     options = parser.parse_args()
     if not re.fullmatch(r"\d+(\.\d+)*", options.version):
@@ -217,7 +219,8 @@ if __name__ == "__main__":
         options.dist.mkdir(parents=True, exist_ok=True)
         jobs = [(rpm, linked), (arch,), (deb, linked)]
         with ThreadPoolExecutor() as pool:
-            built = [pool.submit(build, target, options.dist, options.version, *extra)
+            built = [pool.submit(build, target, options.dist, options.version,
+                                 options.level, *extra)
                      for build, *extra in jobs]
         for path in (job.result() for job in built):
             print(f"{path} ({path.stat().st_size // 1_000_000} MB)")

@@ -2,6 +2,12 @@ import os
 import platform
 import re
 import subprocess
+import sys
+from pathlib import Path
+
+
+# A PC sold with 4 GB reports a little less than that.
+LOW_MEMORY_KB = 3_500_000
 
 
 def distribution():
@@ -52,8 +58,30 @@ def change_audio(action, run=query):
     return run("pactl", "set-sink-volume", "@DEFAULT_SINK@", f"{level}%") is not None
 
 
+def low_memory(meminfo=Path("/proc/meminfo")):
+    choice = os.environ.get("EMBER_LOW_MEMORY")
+    if choice in ("0", "1"):
+        return choice == "1"
+    total = re.search(r"^MemTotal: +(\d+) kB", read(meminfo), re.MULTILINE)
+    return bool(total) and int(total[1]) < LOW_MEMORY_KB
+
+
+def memory_switches(desktop, features=()):
+    """Turns off what Ember never uses. PCs with little memory also share processes."""
+    result = ["--disable-features=ApiGlicPrivate,ApiContextualTasksPrivate,ApiContextualTasksPrivateAba"]
+    features = [*features]
+    if low_memory():
+        features += ["NetworkServiceInProcess2", "RunVideoCaptureServiceInBrowserProcess"]
+        if desktop:
+            result.append("--renderer-process-limit=1")
+    if features:
+        result.append("--enable-features=" + ",".join(features))
+    return result
+
+
 if __name__ == "__main__":
     name, release = distribution()
     print(f"--ember-os-name={name}")
     print(f"--ember-os-release={release}")
     print(f"--ember-kernel=Linux {platform.release()} · {platform.machine()}")
+    print("\n".join(memory_switches(True, sys.argv[1:])))

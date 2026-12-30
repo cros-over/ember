@@ -211,6 +211,11 @@ inline constexpr char kShortcutCustomizationAppId[] =
 inline constexpr char kShimlessRMAAppId[] = "ijolhdommgkkhpenofmpkkhlepahelcm";
 
 // Generated as: web_app::GenerateAppId(/*manifest_id=*/std::nullopt, GURL(
+//     "chrome://text-editor/"))
+inline constexpr char kTextEditorSystemAppId[] =
+    "okgipcaplmljnbnpdbcjhapnhelafmjl";
+
+// Generated as: web_app::GenerateAppId(/*manifest_id=*/std::nullopt, GURL(
 //     "https://www.showtime.com/"))
 inline constexpr char kShowtimeAppId[] = "eoccpgmpiempcflglfokeengliildkag";
 

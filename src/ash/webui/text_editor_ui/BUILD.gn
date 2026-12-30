@@ -1,0 +1,27 @@
+# Copyright 2026 The Ember Authors
+# Use of this source code is governed by a BSD-style license that can be
+# found in the LICENSE file.
+
+assert(is_chromeos, "Text is ChromeOS only")
+
+static_library("text_editor_ui") {
+  sources = [
+    "text_editor_ui.cc",
+    "text_editor_ui.h",
+  ]
+
+  public_deps = [ ":url_constants" ]
+
+  deps = [
+    "//ash/webui/common:trusted_types_util",
+    "//ash/webui/system_apps/public:system_web_app_config",
+    "//ash/webui/text_editor_ui/resources",
+    "//components/content_settings/core/common",
+    "//content/public/browser",
+    "//ui/webui",
+  ]
+}
+
+source_set("url_constants") {
+  sources = [ "url_constants.h" ]
+}

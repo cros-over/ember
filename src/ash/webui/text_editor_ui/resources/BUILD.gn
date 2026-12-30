@@ -1,0 +1,68 @@
+# Copyright 2026 The Ember Authors
+# Use of this source code is governed by a BSD-style license that can be
+# found in the LICENSE file.
+
+import("//ui/webui/resources/tools/build_webui.gni")
+import("//ui/webui/resources/tools/generate_grd.gni")
+
+codemirror_dir =
+    "//third_party/devtools-frontend/src/front_end/third_party/codemirror.next"
+
+build_webui("build") {
+  grd_prefix = "ash_text_editor"
+  grit_output_dir = "$root_gen_dir/ash/webui"
+
+  static_files = [
+    "app_icon_192.png",
+    "index.html",
+    "text_editor.css",
+  ]
+
+  ts_files = [
+    "languages.ts",
+    "search.ts",
+    "text_editor.ts",
+    "text_file.ts",
+  ]
+
+  ts_definitions = [ "$codemirror_dir/codemirror.next.d.ts" ]
+  ts_path_mappings =
+      [ "chrome://text-editor/codemirror/codemirror.next.js|" +
+        rebase_path("$codemirror_dir/codemirror.next.d.ts", target_gen_dir) ]
+  ts_deps = [
+    "//ui/webui/resources/cr_components/color_change_listener:build_ts",
+    "//ui/webui/resources/js:build_ts",
+  ]
+
+  extra_grdp_deps = [ ":build_codemirror_grdp" ]
+  extra_grdp_files = [ "$target_gen_dir/codemirror_resources.grdp" ]
+  import_urls_type = "trusted"
+}
+
+generate_grd("build_codemirror_grdp") {
+  grd_prefix = "ash_text_editor"
+  out_grd = "$target_gen_dir/codemirror_resources.grdp"
+  input_files_base_dir = rebase_path(codemirror_dir, "//")
+  input_files = [
+    "codemirror.next.js",
+    "chunk/angular.js",
+    "chunk/codemirror.js",
+    "chunk/cpp.js",
+    "chunk/css.js",
+    "chunk/html.js",
+    "chunk/java.js",
+    "chunk/javascript.js",
+    "chunk/json.js",
+    "chunk/legacy.js",
+    "chunk/less.js",
+    "chunk/markdown.js",
+    "chunk/php.js",
+    "chunk/python.js",
+    "chunk/sass.js",
+    "chunk/svelte.js",
+    "chunk/vue.js",
+    "chunk/wast.js",
+    "chunk/xml.js",
+  ]
+  resource_path_prefix = "codemirror"
+}

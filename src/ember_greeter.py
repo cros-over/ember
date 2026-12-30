@@ -13,6 +13,8 @@ import gi
 gi.require_version("LightDM", "1")
 from gi.repository import GLib, LightDM
 
+from ember_linux import memory_switches
+
 
 HERE = Path(__file__).resolve().parent
 WALLPAPER = Path("/usr/share/backgrounds/cros-over.png")
@@ -131,7 +133,7 @@ class Screen:
             [chrome, "--login-manager", f"--ember-greeter-fd={theirs.fileno()}", *restore,
              "--ember-power-supply=/sys/class/power_supply", f"--user-data-dir={self.data}",
              f"--default-wallpaper-small={wallpaper}", f"--default-wallpaper-large={wallpaper}",
-             "--no-first-run", "--disable-sync", "--ozone-platform=x11",
+             "--no-first-run", "--disable-sync", "--ozone-platform=x11", *memory_switches(False),
              f"--ash-host-window-bounds={self.size}"],
             pass_fds=[theirs.fileno()],
             env=dict(os.environ, FONTCONFIG_FILE=str(HERE / "assets/fonts.conf")))

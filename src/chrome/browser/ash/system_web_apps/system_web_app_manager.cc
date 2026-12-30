@@ -65,6 +65,7 @@
 #include "chrome/browser/ash/system_web_apps/apps/shimless_rma_system_web_app_info.h"
 #include "chrome/browser/ash/system_web_apps/apps/shortcut_customization_system_web_app_info.h"
 #include "chrome/browser/ash/system_web_apps/apps/terminal_system_web_app_info.h"
+#include "chrome/browser/ash/system_web_apps/apps/text_editor_system_web_app_info.h"
 #include "chrome/browser/ash/system_web_apps/apps/vc_background_ui/vc_background_ui_system_app_delegate.h"
 #include "chrome/browser/ash/system_web_apps/color_helpers.h"
 #include "chrome/browser/ash/system_web_apps/system_web_app_background_task.h"
@@ -134,6 +135,7 @@ SystemWebAppDelegateMap CreateSystemWebApps(Profile* profile) {
   info_vec.push_back(std::make_unique<RecorderSystemAppDelegate>(profile));
   info_vec.push_back(std::make_unique<BocaSystemAppDelegate>(profile));
   info_vec.push_back(std::make_unique<MallSystemAppDelegate>(profile));
+  info_vec.push_back(std::make_unique<TextEditorSystemAppDelegate>(profile));
   if (base::FeatureList::IsEnabled(ash::features::kSanitize)) {
     info_vec.push_back(std::make_unique<SanitizeSystemAppDelegate>(profile));
   }

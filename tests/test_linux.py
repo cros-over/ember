@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import Mock, patch
 
-from ember_linux import audio, change_audio, distribution
+from ember_linux import audio, change_audio, distribution, low_memory, memory_switches
 
 
 class HostTests(unittest.TestCase):
@@ -14,6 +14,19 @@ class HostTests(unittest.TestCase):
         self.assertEqual(distribution(), ("CrOS-Over Linux", "CrOS-Over Linux 1"))
         release.side_effect = OSError()
         self.assertEqual(distribution(), ("Linux", "Linux"))
+
+    def test_low_memory(self):
+        for total, expected in (("1978000", True), ("3890000", False), ("", False)):
+            with patch.dict("os.environ", clear=True), patch("ember_linux.read", return_value=f"MemTotal:  {total} kB"):
+                self.assertEqual(low_memory(), expected)
+        with patch.dict("os.environ", EMBER_LOW_MEMORY="1"):
+            desktop, login = memory_switches(True, ["TerminalDev"]), memory_switches(False)
+        self.assertIn("--renderer-process-limit=1", desktop)
+        self.assertNotIn("--renderer-process-limit=1", login)
+        self.assertEqual([s for s in desktop if s.startswith("--enable-features")],
+                         ["--enable-features=TerminalDev,NetworkServiceInProcess2,RunVideoCaptureServiceInBrowserProcess"])
+        with patch.dict("os.environ", EMBER_LOW_MEMORY="0"):
+            self.assertEqual(len(memory_switches(True)), 1)
 
     def test_audio(self):
         self.assertIsNone(audio(lambda *_: None))

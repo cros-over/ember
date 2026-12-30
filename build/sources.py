@@ -54,6 +54,7 @@ SETTINGS = (
     "chrome/browser/resources/ash/settings/os_about_page/os_about_page.ts",
 )
 FILES = (
+    "chrome/browser/ash/exo/chrome_security_delegate.cc",
     "chrome/browser/ash/login/session/chrome_session_manager.cc",
     "chrome/browser/ash/system_web_apps/system_web_app_manager.cc",
     "ui/file_manager/file_manager/common/js/file_type.ts",
@@ -72,6 +73,20 @@ FILES = (
     "ui/file_manager/file_manager/state/ducks/navigation.ts",
     "ui/file_manager/file_manager/state/ducks/volumes.ts",
     "ui/file_manager/file_manager/state/ducks/all_entries.ts",
+    "chrome/browser/ash/extensions/default_app_order.cc",
+    "chrome/browser/ash/file_manager/file_tasks.cc",
+    "content/browser/file_system_access/file_system_access_manager_impl.cc",
+    "chrome/browser/chrome_content_browser_client.cc",
+    "chrome/browser/ash/system_web_apps/apps/BUILD.gn",
+    "chrome/browser/ash/system_web_apps/apps/text_editor_system_web_app_info.cc",
+    "chrome/browser/ash/system_web_apps/apps/text_editor_system_web_app_info.h",
+    "chrome/browser/ui/webui/ash/config/BUILD.gn",
+    "chrome/browser/ui/webui/ash/config/ash_web_ui_config_manager.cc",
+    "chrome/browser/web_applications/policy/app_service_web_app_policy.cc",
+    "chrome/chrome_paks.gni",
+    "chromeos/ash/components/system_web_apps/system_web_app_type.h",
+    "chromeos/ash/experiences/system_web_apps/types/proto/system_web_app_data.proto",
+    "tools/gritsettings/resource_ids.spec",
 )
 
 
